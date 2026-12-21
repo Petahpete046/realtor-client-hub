@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Client Hub</title>
+<style>
+:root{--p:#0F172A;--s:#C59B27;--op:#fff;--os:#0F172A}
+*{box-sizing:border-box}body{margin:0;background:#F8FAFC;color:#334155;font:16px/1.5 system-ui,sans-serif}
+h1,h2,h3{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:500;line-height:1.2;margin:0 0 8px}
+[hidden]{display:none!important}.wrap{max-width:1140px;margin:auto;padding:12px}
+button,.btn{font:inherit;cursor:pointer;border:1px solid #E2E8F0;background:#fff;color:#334155;border-radius:6px;padding:9px 14px;text-decoration:none;display:inline-block}
+.pri,button.on{background:var(--p);color:var(--op);border-color:var(--p)}.sec{background:var(--s);color:var(--os);border-color:var(--s)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:16px;margin:12px 0;min-width:0}
+header{background:var(--p);color:var(--op);padding:22px 16px;border-bottom:4px solid var(--s);border-radius:10px;text-align:center}header .row{justify-content:center}
+.av{width:88px;height:88px;border-radius:50%;margin:0 auto 10px;background:var(--s);color:var(--os);display:grid;place-items:center;font:30px Georgia,serif;overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+label{display:block;font-size:14px;margin:8px 0}input{font:inherit;width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px}
+input[type=range]{padding:0;border:0;accent-color:var(--p)}input[type=checkbox]{width:auto;margin-right:8px}input[type=color]{width:48px;height:42px;padding:2px}
+.out{border-top:2px solid var(--s);margin-top:12px}.out div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #E2E8F0}.out b{color:#0F172A;font-size:18px}.out b.g{color:#059669}
+small{color:#64748B;display:block}summary{cursor:pointer;font-weight:600}
+footer{text-align:center;font-size:12px;padding:16px;color:#64748B}
+#setup{display:grid;gap:16px}@media(min-width:900px){#setup{grid-template-columns:1fr 410px}}
+.phone{border:8px solid #0F172A;border-radius:28px;background:#F8FAFC;height:720px;overflow:auto;padding:8px;position:sticky;top:8px}
+.nudge{border-left:3px solid #C59B27;padding:6px 10px;font-size:14px;background:#FBF8EF}
+.bundle{background:#0F172A;color:#fff;border:2px solid #C59B27}.bundle .btn{background:#C59B27;color:#0F172A;border:0}
+#flyer{position:fixed;inset:0;background:#fff;overflow:auto;z-index:9;text-align:center;padding:16px}
+.sheet{max-width:640px;margin:auto;border:10px solid var(--p);outline:3px solid var(--s);outline-offset:-18px;padding:40px 30px}.sheet svg{width:min(300px,100%)}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body>*:not(#flyer){display:none!important}#flyer{position:static;padding:0}#flyer .row{display:none}.sheet .av{width:110px;height:110px}@page{margin:10mm}}
+</style></head><body>
+<div class="wrap">
+<nav class="row" id="modes"><button id="mS">Agent Setup Mode</button><button id="mC">Live Client Preview</button></nav>
+<div id="clientSlot"></div>
+<div id="setup">
+ <div>
+  <div class="card"><h2>Your public details</h2><small>These appear in your client link, so enter only information you'd print on a business card.</small><div id="fAgent" class="grid"></div></div>
+  <div class="card"><h2>Brand colors</h2><div id="colors" class="grid"></div><div class="row" id="presets"></div></div>
+  <div class="card"><h2>Preferred vendors</h2><div id="fVend" class="grid"></div></div>
+  <div class="card"><h2>Share your hub</h2><div class="row"><button class="pri" id="copy">Copy My Live Client Link</button><button class="sec" id="mkFlyer">Open House QR Flyer</button></div><input id="link" readonly aria-label="Client link"><small id="msg"></small></div>
+  <div id="nudges"></div><div id="vault"></div>
+ </div>
+ <div><h3>Mobile client preview</h3><div class="phone" id="phone"></div></div>
+</div>
+</div>
+<div id="hub"><header id="head"></header><div class="row" id="tabs"></div>
+ <section id="t0"><div class="row" id="side"></div><div id="picks" class="row"></div><div id="calc" class="card"></div></section>
+ <section id="t1"></section><section id="t2" class="grid"></section><footer id="foot"></footer></div>
+<div id="flyer" hidden></div>
+<script>
+/* OWNER: replace these links with your own Gumroad / checkout URLs */
+const G='https://gumroad.com/l/';
+const PRODUCTS=[['The 2026 Buyer Representation & Commission Script Kit',67,G+'buyer-scripts'],['The Modern iPad Listing Presentation & CMA Deck',67,G+'listing-deck'],['The 35+ Contract-to-Close Email & SMS Swipe Vault',49,G+'swipe-vault'],['Open House Lead-Capture & QR Sign-In System',49,G+'open-house'],['Pre-Listing Home Prep & Room-by-Room Staging Guide',47,G+'staging-guide'],['Inspection & Repair Negotiation Playbook',47,G+'repair-playbook'],['5-Year Post-Close Homeowner & Referral Kit',41,G+'referral-kit']];
+const BUNDLE=G+'all-in-one',SETUP=G+'done-for-you',TEAM=G+'team-license';
+
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const web=u=>/^https?:\/\//i.test(u)?u:'';
+const tel=p=>String(p).replace(/[^\d+]/g,'');
+const AF=[['n','Name','Alex Morgan'],['t','Title','Realtor®'],['b','Brokerage','Harbor & Co. Realty'],['p','Call number','+15550100200'],['x','Text/SMS number','+15550100200'],['u','Booking URL or email','alex@example.com'],['h','Headshot image URL (https)','']];
+const ROLES=['Preferred Mortgage Lender','Home Inspector','Title / Closing Officer','Mover / Contractor'];
+const PRE=[['Classic Luxury','#0F172A','#C59B27'],['Keller Williams Style','#B40101','#1E293B'],['RE/MAX Style','#003DA5','#DC1C2E'],['Coldwell Banker Style','#012169','#0072CE'],['Century 21 Style','#252526','#BEAF87'],['Compass / Modern','#000000','#64748B'],['Reset to Default','#0F172A','#C59B27']];
+const fresh=()=>({...Object.fromEntries(AF.map(f=>[f[0],f[2]])),c1:'#0F172A',c2:'#C59B27',v:ROLES.map((r,i)=>[['Your Lender','Your Inspector','Your Title Officer','Your Mover'][i],'',''])});
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+const hex=c=>/^#[0-9a-f]{6}$/i.test(c);
+
+let S=fresh(),shared=false;
+const q=new URLSearchParams(location.search).get('d');
+try{if(q){S={...S,...dec(q)};shared=true}else S={...S,...JSON.parse(localStorage.getItem('hubDraft')||'{}')}}catch(e){}
+if(!Array.isArray(S.v))S.v=fresh().v;
+const link=()=>location.href.split(/[?#]/)[0]+'?d='+enc(S);
+
+function on(c){const l=[1,3,5].map(i=>{const v=parseInt(c.substr(i,2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});const L=.2126*l[0]+.7152*l[1]+.0722*l[2];return 1.05/(L+.05)>=(L+.05)/.0587?'#FFFFFF':'#0F172A'}
+function theme(){const r=document.documentElement.style,a=hex(S.c1)?S.c1:'#0F172A',b=hex(S.c2)?S.c2:'#C59B27';r.setProperty('--p',a);r.setProperty('--s',b);r.setProperty('--op',on(a));r.setProperty('--os',on(b))}
+const avatar=()=>{const i=esc(S.n.trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase());return`<div class="av">${web(S.h)?`<img src="${esc(S.h)}" alt="${esc(S.n)}" onerror="this.replaceWith('${i.replace(/[&#;\d']/g,'')}')">`:i}</div>`};
+
+/* calculators */
+const money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+const pmt=(L,r)=>{const i=r/1200;return L<=0?0:i?L*i/(1-(1+i)**-360):L/360};
+const bal=(L,r,m)=>{const i=r/1200,P=pmt(L,r);return Math.max(0,i?L*(1+i)**m-P*((1+i)**m-1)/i:L-P*m)};
+const price=['price','Home price',50000,2000000,5000,450000],down=['down','Down payment %',0,100,.5,10],rate=['rate','Interest rate %',0,12,.125,6.5],app=['app','Yearly appreciation %',-5,10,.5,3];
+const C=[
+['Cash-to-close & payment',0,[price,down,rate,['tax','Property tax % per year',0,4,.05,1.1],['ins','Insurance per year',0,10000,100,1800],['hoa','HOA per month',0,1500,10,0],['cc','Closing costs %',0,8,.25,3]],v=>{const L=v.price*(1-v.down/100),a=pmt(L,v.rate),t=v.price*v.tax/1200,m=v.down<20?L*.005/12:0;return[['Principal & interest',money(a)],['Taxes + insurance',money(t+v.ins/12)],['Mortgage insurance (est. 0.5%/yr under 20% down)',money(m)],['Monthly payment incl. HOA',money(a+t+v.ins/12+m+v.hoa)],['Cash needed at closing',money(v.price*(v.down+v.cc)/100)]]}],
+['How much can I afford?',0,[['inc','Yearly gross income',20000,500000,1000,110000],['debt','Monthly debts',0,8000,50,500],['cash','Down payment $',0,500000,1000,40000],rate],v=>{const max=Math.max(0,Math.min(v.inc/12*.28,v.inc/12*.36-v.debt));const cost=P=>{const L=Math.max(0,P-v.cash);return pmt(L,v.rate)+P*.0145/12+(L>P*.8?L*.005/12:0)};let lo=0,hi=2e7;for(let i=0;i<50;i++){const m=(lo+hi)/2;cost(m)>max?hi=m:lo=m}return[['Comfortable max home price',money(lo),1],['Max monthly housing (28/36 rule)',money(max)],['Assumes taxes + insurance of','1.45% per year']]}],
+['Rent vs. buy, 5 years',0,[['rent','Monthly rent',500,10000,50,2200],['inc','Yearly rent increase %',0,10,.5,4],price,down,rate,app],v=>{let r=0;for(let y=0;y<5;y++)r+=v.rent*12*(1+v.inc/100)**y;const L=v.price*(1-v.down/100),val=v.price*(1+v.app/100)**5,eq=val-bal(L,v.rate,60),own=(pmt(L,v.rate)+v.price*.015/12)*60;return[['Rent spent over 5 years',money(r)],['Owner payments (incl. 1.5% tax + insurance)',money(own)],['Home equity after 5 years',money(eq),eq>0],['Equity after 7% selling costs',money(eq-val*.07),eq>val*.07]]}],
+['Cost of waiting',0,[price,down,rate,['later','Rate in 12 months %',0,12,.125,6],app],v=>{const P=v.price*(1+v.app/100),d=v.down/100,L=v.price*(1-d),a=pmt(L,v.rate),b=pmt(P*(1-d),v.later);return[['Buy today: principal & interest',money(a)],['Wait: principal & interest',money(b)],['Monthly change if you wait',money(b-a),b<a],['Extra down payment if you wait',money((P-v.price)*d)],['Equity gained in year 1 by buying today',money(P-v.price+L-bal(L,v.rate,12)),1]]}],
+['Walk-away check',1,[['sale','Expected sale price',50000,2000000,5000,500000],['pay','Mortgage payoff',0,1500000,5000,280000],['rep','Repairs & concessions',0,100000,500,5000],['bro','Brokerage fees %',0,8,.25,5],['cc','Other closing costs %',0,6,.25,2]],v=>{const f=v.sale*(v.bro+v.cc)/100,n=v.sale-v.pay-v.rep-f;return[['Fees and closing costs',money(f)],['Net walk-away cash',money(n),n>=0]]}],
+['Compare offers',1,['A','B','C'].flatMap((o,i)=>[['p'+i,`Offer ${o}: price`,50000,2000000,1000,[500000,510000,495000][i]],['c'+i,`Offer ${o}: concessions`,0,100000,500,[0,15000,0][i]],['k'+i,`Offer ${o}: closing costs %`,0,12,.25,7]]),v=>{const n=[0,1,2].map(i=>v['p'+i]*(1-v['k'+i]/100)-v['c'+i]),m=Math.max(...n);return n.map((x,i)=>[`Offer ${'ABC'[i]} net before payoff${x===m?' (highest)':''}`,money(x),x===m])}]
+];
+const V=C.map(c=>Object.fromEntries(c[2].map(f=>[f[0],f[5]])));let cur=0;
+function calc(i){cur=i;const[name,sd,fields,fn]=C[i];
+ $('side').innerHTML=['Buyer','Seller'].map((t,k)=>`<button class="${k===sd?'on':''}" data-c="${k?4:0}">${t}</button>`).join('');
+ $('picks').innerHTML=C.map((c,k)=>c[1]===sd?`<button class="${k===i?'on':''}" data-c="${k}">${c[0]}</button>`:'').join('');
+ $('calc').innerHTML=`<h2>${name}</h2><div class="grid">`+fields.map(f=>{const a=`min="${f[2]}" max="${f[3]}" step="${f[4]}" value="${V[i][f[0]]}" data-k="${f[0]}"`;return`<label>${f[1]}<input type="number" ${a}><input type="range" ${a} aria-label="${f[1]}"></label>`}).join('')+'</div><div class="out" aria-live="polite"></div><small>Illustrative estimates for planning purposes only.</small>';result()}
+function result(){$('calc').querySelector('.out').innerHTML=C[cur][3](V[cur]).map(r=>`<div><span>${r[0]}</span><b class="${r[2]?'g':''}">${r[1]}</b></div>`).join('')}
+$('calc').oninput=e=>{const k=e.target.dataset.k;if(!k)return;V[cur][k]=k==='app'?+e.target.value:Math.max(0,+e.target.value);$('calc').querySelectorAll(`[data-k="${k}"]`).forEach(x=>{if(x!==e.target)x.value=e.target.value});result()};
+$('t0').onclick=e=>{if(e.target.dataset.c)calc(+e.target.dataset.c)};
+
+/* hub */
+const STAGES=[['Pre-Approval & Strategy','Gather income documents for your lender|Get a pre-approval letter|List must-haves and budget','Market research, search setup and offer strategy.'],['Offer Accepted & Earnest Money','Deliver earnest money on time|Verify wire instructions by phone using a known number|Read the key deadlines','Coordinates signatures, deadlines and the title opening.'],['Home Inspection & Negotiations','Schedule and attend the inspection|Review the report|Decide on repair requests','Negotiates repairs or credits and tracks the response window.'],['Appraisal & Loan Underwriting','Answer lender requests quickly|Avoid new debt or job changes|Secure homeowners insurance','Follows the appraisal and keeps lender and title aligned.'],['Final Walkthrough & Clear-to-Close','Review your Closing Disclosure|Transfer utilities|Walk through the home','Confirms repairs, figures and the closing appointment.'],['Closing Day & Keys','Bring photo ID|Send funds as your title officer directs|Collect keys','Reviews the final details with you and hands over the keys.']];
+let done={};try{done=JSON.parse(localStorage.getItem('hubChecks')||'{}')}catch(e){}
+$('t1').innerHTML=STAGES.map((s,i)=>`<details class="card"><summary>${i+1}. ${s[0]}</summary><h3>Your actions</h3>${s[1].split('|').map((a,j)=>`<label><input type="checkbox" data-x="${i}-${j}" ${done[i+'-'+j]?'checked':''}>${a}</label>`).join('')}<h3>What your agent handles</h3><p>${s[2]}</p></details>`).join('');
+$('t1').onchange=e=>{done[e.target.dataset.x]=e.target.checked;try{localStorage.setItem('hubChecks',JSON.stringify(done))}catch(x){}};
+function tab(n){['Calculators','Roadmap','Trusted vendors'].forEach((t,i)=>$('t'+i).hidden=i!==n);$('tabs').innerHTML=['Calculators','Roadmap','Trusted vendors'].map((t,i)=>`<button class="${i===n?'on':''}" data-t="${i}">${t}</button>`).join('')}
+$('tabs').onclick=e=>{if(e.target.dataset.t)tab(+e.target.dataset.t)};
+function hub(){theme();document.title=S.n+' | Client Hub';
+ const book=web(S.u)||(S.u.includes('@')?'mailto:'+S.u.replace(/^mailto:/,''):'');
+ $('head').innerHTML=avatar()+`<h1>${esc(S.n)}</h1><div>${esc(S.t)}</div><div>${esc(S.b)}</div><div class="row">${tel(S.p)?`<a class="btn sec" href="tel:${tel(S.p)}">Call</a>`:''}${tel(S.x)?`<a class="btn sec" href="sms:${tel(S.x)}">Text</a>`:''}${book?`<a class="btn sec" href="${esc(book)}" target="_blank" rel="noopener">Book a Call / Email</a>`:''}</div>`;
+ $('t2').innerHTML=ROLES.map((r,i)=>{const[n='',p='',m='']=S.v[i]||[];return`<div class="card"><h3>${r}</h3><p>${esc(n)||'Ask your agent'}</p><div class="row">${tel(p)?`<a class="btn pri" href="tel:${tel(p)}">Call</a>`:''}${m?`<a class="btn" href="mailto:${esc(m)}">Email</a>`:''}</div></div>`}).join('');
+ $('foot').innerHTML=`© ${new Date().getFullYear()} ${esc(S.b)}. Equal Housing Opportunity.<br>Information and estimates are for general planning only and are not legal, tax, lending or financial advice. Confirm all figures with licensed professionals.`+(shared?`<p><a href="${location.pathname}">Are you a Realtor? Build your free branded hub</a></p>`:'')}
+
+/* setup */
+function form(){
+ $('fAgent').innerHTML=AF.map(f=>`<label>${f[1]}<input data-a="${f[0]}" value="${esc(S[f[0]])}"></label>`).join('');
+ $('fVend').innerHTML=ROLES.map((r,i)=>`<div><h3>${r}</h3>${['Name / company','Phone','Email'].map((l,j)=>`<label>${l}<input data-v="${i}-${j}" value="${esc(S.v[i]?.[j])}"></label>`).join('')}</div>`).join('');
+ $('colors').innerHTML=[['c1','Primary'],['c2','Secondary']].map(([k,l])=>`<label>${l}<div class="row"><input type="color" data-a="${k}" value="${esc(S[k])}"><input data-a="${k}" value="${esc(S[k])}" maxlength="7" style="width:110px" aria-label="${l} hex"></div></label>`).join('')}
+function update(){hub();$('link').value=link();try{localStorage.setItem('hubDraft',JSON.stringify(S))}catch(e){}}
+$('setup').addEventListener('input',e=>{const{a,v}=e.target.dataset,val=e.target.value;if(a){if(a[0]==='c'){if(!hex(val))return;document.querySelectorAll(`[data-a="${a}"]`).forEach(x=>{if(x!==e.target)x.value=val})}S[a]=val}else if(v){const[i,j]=v.split('-');(S.v[i]=S.v[i]||['','',''])[j]=val}else return;update()});
+$('presets').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
+$('presets').onclick=e=>{const p=PRE[e.target.dataset.p];if(p){S.c1=p[1];S.c2=p[2];form();update()}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(link());$('msg').textContent='Link copied.'}catch(e){$('link').select();$('msg').textContent='Press Ctrl+C or Cmd+C to copy.'}if(location.protocol!=='https:')$('msg').textContent+=' Host this file on an https address before sending the link to clients.'};
+const buy=(i,t)=>`<p class="nudge">${t} <a href="${PRODUCTS[i][2]}" target="_blank" rel="noopener">${PRODUCTS[i][0]} ($${PRODUCTS[i][1]})</a></p>`;
+$('nudges').innerHTML=buy(1,'Your hub has seller calculators. Pair them with')+buy(2,'Keep clients moving through the roadmap with these transaction scripts:');
+$('vault').innerHTML=`<div class="card bundle"><h2>All-in-One Bundle: $199</h2><p>All 7 resources. $367 bought separately, so you save $168 (46% off).</p><a class="btn" href="${BUNDLE}" target="_blank" rel="noopener">Get the bundle</a></div><h2>Agent Resource Library</h2><div class="grid">${PRODUCTS.map(p=>`<div class="card"><h3>${p[0]}</h3><p>$${p[1]}</p><a class="btn" href="${p[2]}" target="_blank" rel="noopener">View</a></div>`).join('')}</div><div class="card">Need help or have a team? <a href="${SETUP}" target="_blank" rel="noopener">Done-For-You 24-Hour Setup ($89)</a> or <a href="${TEAM}" target="_blank" rel="noopener">Multi-Agent Team License ($349)</a></div>`;
+
+/* QR: byte mode, error correction L, mask 0 */
+function qr(text){const E=[7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28,28,28,30,30,26,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30],N=[1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8,8,9,9,10,12,12,12,13,14,15,16,17,18,19,19,20,21,22,24,25];
+ const b=new TextEncoder().encode(text);let v=0,raw,cap,e,n;
+ do{if(++v>40)return null;let r=(16*v+128)*v+64;if(v>1){const a=(v/7|0)+2;r-=(25*a-10)*a-55;if(v>6)r-=36}raw=r/8|0;e=E[v-1];n=N[v-1];cap=raw-e*n}while(4+(v<10?8:16)+b.length*8>cap*8);
+ const bits=[],put=(x,l)=>{while(l--)bits.push(x>>>l&1)};put(4,4);put(b.length,v<10?8:16);b.forEach(x=>put(x,8));put(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+ const d=[];for(let i=0;i<bits.length;i+=8)d.push(parseInt(bits.slice(i,i+8).join(''),2));for(let p=236;d.length<cap;p^=253)d.push(p);
+ const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*285);z^=(y>>>i&1)*x}return z};
+ const div=Array(e).fill(0);div[e-1]=1;for(let i=0,root=1;i<e;i++,root=mul(root,2))for(let j=0;j<e;j++){div[j]=mul(div[j],root);if(j+1<e)div[j]^=div[j+1]}
+ const short=n-raw%n,len=raw/n|0,bl=[];for(let i=0,k=0;i<n;i++){const x=d.slice(k,k+=len-e+(i<short?0:1)),r=Array(e).fill(0);x.forEach(c=>{const f=c^r.shift();r.push(0);div.forEach((q,j)=>r[j]^=mul(q,f))});if(i<short)x.push(0);bl.push(x.concat(r))}
+ const out=[];for(let i=0;i<bl[0].length;i++)bl.forEach((x,j)=>{if(i!==len-e||j>=short)out.push(x[i])});
+ const s=v*4+17,m=[...Array(s)].map(()=>Array(s).fill(0)),F=m.map(r=>r.slice()),set=(x,y,c)=>{m[y][x]=c?1:0;F[y][x]=1};
+ for(let i=0;i<s;i++){set(6,i,!(i&1));set(i,6,!(i&1))}
+ for(const[cx,cy]of[[3,3],[s-4,3],[3,s-4]])for(let y=-4;y<5;y++)for(let x=-4;x<5;x++){const k=Math.max(Math.abs(x),Math.abs(y));if(cx+x>=0&&cx+x<s&&cy+y>=0&&cy+y<s)set(cx+x,cy+y,k!==2&&k!==4)}
+ if(v>1){const a=(v/7|0)+2,step=v===32?26:Math.ceil((v*4+4)/(a*2-2))*2,P=[6];for(let p=s-7;P.length<a;p-=step)P.splice(1,0,p);P.forEach((cx,i)=>P.forEach((cy,j)=>{if((!i&&!j)||(!i&&j===a-1)||(i===a-1&&!j))return;for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)set(cx+x,cy+y,Math.max(Math.abs(x),Math.abs(y))!==1)}))}
+ let r=8;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*1335);const fm=((8<<10)|r)^21522,B=i=>fm>>>i&1;
+ for(let i=0;i<6;i++)set(8,i,B(i));set(8,7,B(6));set(8,8,B(7));set(7,8,B(8));for(let i=9;i<15;i++)set(14-i,8,B(i));
+ for(let i=0;i<8;i++)set(s-1-i,8,B(i));for(let i=8;i<15;i++)set(8,s-15+i,B(i));set(8,s-8,1);
+ if(v>6){let t=v;for(let i=0;i<12;i++)t=(t<<1)^((t>>>11)*7973);const w=v<<12|t;for(let i=0;i<18;i++){const a=s-11+i%3,c=i/3|0;set(a,c,w>>>i&1);set(c,a,w>>>i&1)}}
+ let i=0;for(let R=s-1;R>0;R-=2){if(R===6)R=5;for(let t=0;t<s;t++)for(let j=0;j<2;j++){const x=R-j,y=(R+1)&2?t:s-1-t;if(!F[y][x]&&i<out.length*8){m[y][x]=out[i>>>3]>>>(7-(i&7))&1;i++}}}
+ let path='';for(let y=0;y<s;y++)for(let x=0;x<s;x++)if(m[y][x]^(!F[y][x]&&!((x+y)&1)))path+=`M${x+4} ${y+4}h1v1h-1z`;
+ return`<svg viewBox="0 0 ${s+8} ${s+8}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`}
+$('mkFlyer').onclick=()=>{const code=qr(link());if(!code){$('msg').textContent='Your link is too long for a QR code. Shorten the URLs or vendor details.';return}
+ $('flyer').innerHTML=`<div class="row"><button class="pri" onclick="print()">Print / Save as PDF</button><button onclick="flyer.hidden=true">Close</button></div><div class="sheet">${avatar()}<h2>${esc(S.n)}</h2><p>${esc(S.t)}, ${esc(S.b)}</p><h1>Scan to Calculate Your Monthly Payment &amp; Cash-to-Close</h1>${code}<p>${esc(S.p)}</p><small>Illustrative estimates for planning purposes only. Equal Housing Opportunity.</small></div>`;$('flyer').hidden=false};
+
+function mode(setup){$('setup').hidden=!setup;$('clientSlot').hidden=setup;$(setup?'phone':'clientSlot').append($('hub'));$('mS').className=setup?'on':'';$('mC').className=setup?'':'on'}
+$('mS').onclick=()=>mode(true);$('mC').onclick=()=>mode(false);
+calc(0);tab(0);
+if(shared){hub();$('modes').remove();$('setup').remove();$('clientSlot').append($('hub'))}else{form();update();mode(true)}
+</script></body></html>
