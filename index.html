@@ -31,7 +31,7 @@ footer{text-align:center;font-size:12px;padding:16px;color:#64748B}
 <div id="clientSlot"></div>
 <div id="setup">
  <div>
-  <div class="card"><h2>Your public details</h2><small>These appear in your client link, so enter only information you'd print on a business card.</small><div id="fAgent" class="grid"></div></div>
+  <div class="card"><h2>Your public details</h2><small>These appear in your client link, so enter only information you'd print on a business card.</small><div id="fAgent" class="grid"></div><p id="warn" class="nudge" role="alert" hidden></p></div>
   <div class="card"><h2>Brand colors</h2><div id="colors" class="grid"></div><div class="row" id="presets"></div></div>
   <div class="card"><h2>Preferred vendors</h2><div id="fVend" class="grid"></div></div>
   <div class="card"><h2>Share your hub</h2><div class="row"><button class="pri" id="copy">Copy My Live Client Link</button><button class="sec" id="mkFlyer">Open House QR Flyer</button></div><input id="link" readonly aria-label="Client link"><small id="msg"></small></div>
@@ -64,18 +64,19 @@ const hex=c=>/^#[0-9a-f]{6}$/i.test(c);
 
 let S=fresh(),shared=false;
 const q=new URLSearchParams(location.search).get('d');
-try{if(q){S={...S,...dec(q)};shared=true}else S={...S,...JSON.parse(localStorage.getItem('hubDraft')||'{}')}}catch(e){}
+function loadFromURL(){if(!q)return false;const d=dec(q);S={...S,...d,h:String(d.h||'').trim(),l:String(d.l||'').trim()};return true}
+try{shared=loadFromURL();if(!shared)S={...S,...JSON.parse(localStorage.getItem('hubDraft')||'{}')}}catch(e){}
 if(!Array.isArray(S.v))S.v=fresh().v;
 // Uploaded images travel after # (never sent to the web server, so no "URL too long" errors)
 if(shared){const H=new URLSearchParams(location.hash.slice(1));for(const k of['h','l']){const x=H.get(k);if(x&&/^[\w-]+=*$/.test(x))S[k]='data:image/jpeg;base64,'+x.replace(/-/g,'+').replace(/_/g,'/')}}
 const uploaded=k=>String(S[k]).startsWith('data:');
 const pic=u=>/^(https?:\/\/|data:image\/jpeg;base64,)/i.test(u||'')?u:'';
-function link(photos=true){const o={...S},x=[];for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}return location.href.split(/[?#]/)[0]+'?d='+enc(o)+(x.length?'#'+x.join('&'):'')}
-const logo=()=>pic(S.l)?`<img class="logo" src="${esc(S.l)}" alt="${esc(S.b)} logo" onerror="this.remove()">`:'';
+function link(photos=true){const o={...S,h:String(S.h||'').trim(),l:String(S.l||'').trim()},x=[];for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}return location.href.split(/[?#]/)[0]+'?d='+enc(o)+(x.length?'#'+x.join('&'):'')}
+const logo=()=>pic(S.l)?`<img referrerpolicy="no-referrer" class="logo" src="${esc(S.l)}" alt="${esc(S.b)} logo" onerror="this.remove()">`:'';
 
 function on(c){const l=[1,3,5].map(i=>{const v=parseInt(c.substr(i,2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});const L=.2126*l[0]+.7152*l[1]+.0722*l[2];return 1.05/(L+.05)>=(L+.05)/.0587?'#FFFFFF':'#0F172A'}
 function theme(){const r=document.documentElement.style,a=hex(S.c1)?S.c1:'#0F172A',b=hex(S.c2)?S.c2:'#C59B27';r.setProperty('--p',a);r.setProperty('--s',b);r.setProperty('--op',on(a));r.setProperty('--os',on(b))}
-const avatar=()=>{const i=esc(S.n.trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase());return`<div class="av">${pic(S.h)?`<img src="${esc(S.h)}" alt="${esc(S.n)}" onerror="this.replaceWith('${i.replace(/[&#;\d']/g,'')}')">`:i}</div>`};
+const avatar=()=>{const i=esc(S.n.trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase());return`<div class="av">${pic(S.h)?`<img referrerpolicy="no-referrer" src="${esc(S.h)}" alt="${esc(S.n)}" onerror="this.replaceWith('${i.replace(/[&#;\d']/g,'')}')">`:i}</div>`};
 
 /* calculators */
 const money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
@@ -114,18 +115,24 @@ function hub(){theme();document.title=S.n+' | Client Hub';
 
 /* setup */
 function form(){
- $('fAgent').innerHTML=AF.map(([k,l])=>{const img=k==='h'||k==='l',up=img&&uploaded(k);return`<div><label>${l}<input data-a="${k}" value="${up?'':esc(S[k])}" ${up?'placeholder="Using uploaded image"':''}></label>${img?`<input type="file" accept="image/*" data-up="${k}" hidden><button type="button" data-pick="${k}">${k==='h'?'Upload Photo':'Upload Logo'}</button> <button type="button" data-rm="${k}">Remove</button>`:''}</div>`}).join('');
+ $('fAgent').innerHTML=AF.map(([k,l])=>{const img=k==='h'||k==='l',up=img&&uploaded(k);return`<div><label>${l}<input data-a="${k}" value="${up?'':esc(S[k])}" ${up?'placeholder="Using uploaded image"':''}></label>${img?`<small data-badge="${k}" role="status"></small><input type="file" accept="image/*" data-up="${k}" hidden><button type="button" data-pick="${k}">${k==='h'?'Upload Photo':'Upload Logo'}</button> <button type="button" data-rm="${k}">Remove</button>`:''}</div>`}).join('');
  $('fVend').innerHTML=ROLES.map((r,i)=>`<div><h3>${r}</h3>${['Name / company','Phone','Email'].map((l,j)=>`<label>${l}<input data-v="${i}-${j}" value="${esc(S.v[i]?.[j])}"></label>`).join('')}</div>`).join('');
  $('colors').innerHTML=[['c1','Primary'],['c2','Secondary']].map(([k,l])=>`<label>${l}<div class="row"><input type="color" data-a="${k}" value="${esc(S[k])}"><input data-a="${k}" value="${esc(S[k])}" maxlength="7" style="width:110px" aria-label="${l} hex"></div></label>`).join('')}
-function update(){hub();$('link').value=link();try{localStorage.setItem('hubDraft',JSON.stringify(S))}catch(e){}}
+function status(k){const el=document.querySelector(`[data-badge="${k}"]`),u=String(S[k]||'').trim();if(!el)return;
+ const show=ok=>{if(String(S[k]||'').trim()!==u)return;el.textContent=ok?'Image loaded ✓':'Invalid image link — must be a direct .jpg/.png URL';el.style.color=ok?'#047857':'#B91C1C'};
+ if(!u){el.textContent='';return}if(!/^(https:\/\/|data:image\/jpeg;base64,)/i.test(u))return show(false);
+ const im=new Image();im.referrerPolicy='no-referrer';im.onload=()=>show(true);im.onerror=()=>show(false);im.src=u}
+function update(){hub();$('link').value=link();status('h');status('l');
+ const n=link().length,long=n>2000&&(uploaded('h')||uploaded('l'));$('warn').hidden=!long;
+ $('warn').textContent=long?`Your link is ${n.toLocaleString()} characters, over the 2,000 limit for reliable SMS/WhatsApp sharing. Remove the uploaded image and paste a hosted https image URL instead.`:'';try{localStorage.setItem('hubDraft',JSON.stringify(S))}catch(e){}}
 $('setup').addEventListener('input',e=>{const{a,v}=e.target.dataset,val=e.target.value;if(a){if(a[0]==='c'){if(!hex(val))return;document.querySelectorAll(`[data-a="${a}"]`).forEach(x=>{if(x!==e.target)x.value=val})}S[a]=val}else if(v){const[i,j]=v.split('-');(S.v[i]=S.v[i]||['','',''])[j]=val}else return;update()});
 $('fAgent').onclick=e=>{const{pick,rm}=e.target.dataset;if(pick)document.querySelector(`[data-up="${pick}"]`).click();if(rm){S[rm]='';form();update()}};
 $('fAgent').onchange=e=>{const k=e.target.dataset.up,file=k&&e.target.files[0];if(!file)return;const im=new Image(),src=URL.createObjectURL(file);
  im.onload=()=>{const c=document.createElement('canvas'),g=c.getContext('2d'),W=im.naturalWidth,H=im.naturalHeight;
-  if(k==='h'){c.width=c.height=140}else{const r=Math.min(1,200/W,70/H);c.width=Math.max(1,Math.round(W*r));c.height=Math.max(1,Math.round(H*r))}
+  if(k==='h'){c.width=c.height=96}else{const r=Math.min(1,96/W,96/H);c.width=Math.max(1,Math.round(W*r));c.height=Math.max(1,Math.round(H*r))}
   g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
-  if(k==='h'){const m=Math.min(W,H);g.drawImage(im,(W-m)/2,(H-m)/2,m,m,0,0,140,140)}else g.drawImage(im,0,0,c.width,c.height);
-  S[k]=c.toDataURL('image/jpeg',.75);URL.revokeObjectURL(src);form();update();$('msg').textContent='Image added. Your link is now '+link().length.toLocaleString()+' characters. The QR code leaves uploaded images out.'};
+  if(k==='h'){const m=Math.min(W,H);g.drawImage(im,(W-m)/2,(H-m)/2,m,m,0,0,96,96)}else g.drawImage(im,0,0,c.width,c.height);
+  S[k]=c.toDataURL('image/jpeg',.6);URL.revokeObjectURL(src);form();update();$('msg').textContent='Image added. Your link is now '+link().length.toLocaleString()+' characters. The QR code leaves uploaded images out.'};
  im.onerror=()=>{URL.revokeObjectURL(src);alert('That image could not be read. Try a JPG or PNG.')};im.src=src};
 $('presets').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
 $('presets').onclick=e=>{const p=PRE[e.target.dataset.p];if(p){S.c1=p[1];S.c2=p[2];form();update()}};
