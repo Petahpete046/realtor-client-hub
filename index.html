@@ -13,13 +13,20 @@ button,.btn{font:inherit;cursor:pointer;border:1px solid #E2E8F0;background:#fff
 header{background:var(--p);color:var(--op);padding:22px 16px;border-bottom:4px solid var(--s);border-radius:10px;text-align:center}header .row{justify-content:center}
 .av{width:88px;height:88px;border-radius:50%;margin:0 auto 10px;background:var(--s);color:var(--os);display:grid;place-items:center;font:30px Georgia,serif;overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
-label{display:block;font-size:14px;margin:8px 0}input{font:inherit;width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px}
+label{display:block;font-size:14px;margin:8px 0}input,select{font:inherit;width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px}
 input[type=range]{padding:0;border:0;accent-color:var(--p)}input[type=checkbox]{width:auto;margin-right:8px}input[type=color]{width:48px;height:42px;padding:2px}
 .out{border-top:2px solid var(--s);margin-top:12px}.out div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #E2E8F0}.out b{color:#0F172A;font-size:18px}.out b.g{color:#059669}
 small{color:#64748B;display:block}summary{cursor:pointer;font-weight:600}
 .kb{padding:0;overflow:hidden}.kb summary{padding:14px 16px;list-style:none}.kb summary::after{content:"+";float:right;color:var(--p);font-size:20px;line-height:1}.kb[open] summary::after{content:"\2212"}
 .kb .body{padding:0 16px 16px;animation:kb .3s ease}.kb p{margin:0 0 12px}.tip{border-left:4px solid var(--s);background:color-mix(in srgb,var(--s) 14%,#fff);padding:10px 12px;border-radius:0 6px 6px 0;margin:0!important}@keyframes kb{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .tag{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#64748B;display:block}
+.fld{font-size:14px;margin:8px 0}.st{display:flex;gap:6px}.st button{width:46px;padding:0;font-size:20px}.st input{text-align:center;flex:1}
+.alert{background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;border-radius:6px;padding:10px;margin:10px 0}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:10px 2px}.lc{flex:0 0 220px;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:12px;color:#334155;text-decoration:none;display:flex;flex-direction:column;gap:4px}
+.bdg{font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;align-self:flex-start}.a1{background:#D1FAE5;color:#065F46}.a2{background:#FEF3C7;color:#92400E}.a3{background:#E2E8F0;color:#334155}
+.cur{background:var(--s);color:var(--os);font-size:12px;padding:2px 8px;border-radius:99px;margin-left:6px}.curc{border-color:var(--s);box-shadow:0 0 0 2px var(--s)}
+#stick{display:none}@media(max-width:767px){.phcol{display:none}#setup,#kits{padding-bottom:72px}#stick:not([hidden]){display:block;position:fixed;left:0;right:0;bottom:0;padding:10px;background:#fff;border-top:1px solid #E2E8F0;z-index:5}#stick button{width:100%}}
+@media print{.sheet{break-inside:avoid}}
 .logo{display:block;margin:0 auto 12px;max-width:200px;max-height:70px;background:#fff;padding:6px;border-radius:6px}
 footer{text-align:center;font-size:12px;padding:16px;color:#64748B}
 #setup{display:grid;gap:16px}@media(min-width:900px){#setup{grid-template-columns:1fr 410px}}
@@ -31,20 +38,20 @@ footer{text-align:center;font-size:12px;padding:16px;color:#64748B}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body>*:not(#flyer){display:none!important}#flyer{position:static;padding:0}#flyer .row{display:none}.sheet .av{width:110px;height:110px}@page{margin:10mm}}
 </style></head><body>
 <div class="wrap">
-<nav class="row" id="modes"><button id="mS">Agent Setup Mode</button><button id="mC">Live Client Preview</button></nav>
-<div id="clientSlot"></div>
+<nav class="row" id="modes"><button id="mS">Agent Setup</button><button id="mC">Live Client Preview</button><button id="mK">Agent Pro Kits</button></nav>
+<div id="clientSlot"></div><section id="kits" hidden><div id="nudges"></div><div id="vault"></div></section><div id="stick" hidden><button class="pri" id="goPrev">Open Live Client Preview</button></div>
 <div id="setup">
  <div>
   <div class="card"><h2>Your public details</h2><small>These appear in your client link, so enter only information you'd print on a business card.</small><div id="fAgent" class="grid"></div><p id="warn" class="nudge" role="alert" hidden></p></div>
   <div class="card"><h2>Brand colors</h2><div id="colors" class="grid"></div><div class="row" id="presets"></div></div>
-  <div class="card"><h2>Preferred vendors</h2><div id="fVend" class="grid"></div></div>
-  <div class="card"><h2>Share your hub</h2><div class="row"><button class="pri" id="copy">Copy My Live Client Link</button><button class="sec" id="mkFlyer">Open House QR Flyer</button></div><input id="link" readonly aria-label="Client link"><small id="msg"></small></div>
-  <div id="nudges"></div><div id="vault"></div>
+  <div class="card"><h2>Preferred vendors</h2><div id="fVend" class="grid"></div></div><div class="card"><h2>Optional extras</h2><small>Deal stage, featured listings and local utilities. Leave blank to hide them.</small><div id="fExtra"></div></div>
+  <div class="card"><h2>Share your hub</h2><div class="row"><button class="pri" id="copy">Copy My Live Client Link</button><button class="sec" id="mkFlyer">Open House QR Flyer</button></div><input id="link" readonly aria-label="Client link"><small id="msg"></small><details><summary>Pre-filled calculator link (optional)</summary><div class="grid"><label>Buyer target home price<input id="pfp" inputmode="decimal"></label><label>Seller expected price<input id="pfs" inputmode="decimal"></label><label>Seller mortgage payoff<input id="pfo" inputmode="decimal"></label></div><button class="sec" id="pfg" type="button">Generate and copy custom link</button><input id="pfl" readonly aria-label="Custom link"></details></div>
+  
  </div>
- <div><h3>Mobile client preview</h3><div class="phone" id="phone"></div></div>
+ <div class="phcol"><h3>Mobile client preview</h3><div class="phone" id="phone"></div></div>
 </div>
 </div>
-<div id="hub"><header id="head"></header><div class="row" id="tabs"></div>
+<div id="hub"><header id="head"></header><div id="listings"></div><div class="row" id="tabs"></div>
  <section id="t0"><div class="row" id="side"></div><div id="picks" class="row"></div><div id="calc" class="card"></div></section>
  <section id="t1"></section><section id="t2" class="grid"></section><section id="t3" hidden></section><footer id="foot"></footer></div>
 <div id="flyer" hidden></div>
@@ -59,9 +66,9 @@ const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const web=u=>/^https?:\/\//i.test(u)?u:'';
 const tel=p=>String(p).replace(/[^\d+]/g,'');
 const AF=[['n','Name','Alex Morgan'],['t','Title','Realtor®'],['b','Brokerage','Harbor & Co. Realty'],['p','Call number','+15550100200'],['x','Text/SMS number','+15550100200'],['u','Booking URL or email','alex@example.com'],['h','Headshot image URL (https)',''],['l','Brokerage logo URL (optional)','']];
-const ROLES=['Preferred Mortgage Lender','Home Inspector','Title / Closing Officer','Mover / Contractor'];
+const ROLES=['Preferred Mortgage Lender','Home Inspector','Title / Closing Officer','Mover / Contractor'],UT=['Electric','Water','Internet','Trash / City Info'],g=(a,i,j)=>(Array.isArray(a)&&a[i]&&a[i][j])||'';
 const PRE=[['Classic Luxury','#0F172A','#C59B27'],['Keller Williams Style','#B40101','#1E293B'],['RE/MAX Style','#003DA5','#DC1C2E'],['Coldwell Banker Style','#012169','#0072CE'],['Century 21 Style','#252526','#BEAF87'],['Compass / Modern','#000000','#64748B'],['Reset to Default','#0F172A','#C59B27']];
-const fresh=()=>({...Object.fromEntries(AF.map(f=>[f[0],f[2]])),c1:'#0F172A',c2:'#C59B27',v:ROLES.map((r,i)=>[['Your Lender','Your Inspector','Your Title Officer','Your Mover'][i],'',''])});
+const fresh=()=>({...Object.fromEntries(AF.map(f=>[f[0],f[2]])),c1:'#0F172A',c2:'#C59B27',ls:[0,1,2].map(()=>['','','Active','']),ut:UT.map(()=>['','','']),st:'',v:ROLES.map((r,i)=>[['Your Lender','Your Inspector','Your Title Officer','Your Mover'][i],'',''])});
 const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c);
@@ -70,15 +77,15 @@ let S=fresh(),shared=false;
 const q=new URLSearchParams(location.search).get('d');
 function loadFromURL(){if(!q)return false;const d=dec(q);S={...S,...d,h:String(d.h||'').trim(),l:String(d.l||'').trim()};return true}
 try{shared=loadFromURL();if(!shared)S={...S,...JSON.parse(localStorage.getItem('hubDraft')||'{}')}}catch(e){}
-if(!Array.isArray(S.v))S.v=fresh().v;
+if(!Array.isArray(S.v))S.v=fresh().v;{const fr=fresh();if(!Array.isArray(S.ls))S.ls=fr.ls;if(!Array.isArray(S.ut))S.ut=fr.ut;if(S.st==null)S.st=''}
 // Uploaded images travel after # (never sent to the web server, so no "URL too long" errors)
 if(shared){const H=new URLSearchParams(location.hash.slice(1));for(const k of['h','l']){const x=H.get(k);if(x&&/^[\w-]+=*$/.test(x))S[k]='data:image/jpeg;base64,'+x.replace(/-/g,'+').replace(/_/g,'/')}}
 const uploaded=k=>String(S[k]).startsWith('data:');
 const pic=u=>/^(https?:\/\/|data:image\/jpeg;base64,)/i.test(u||'')?u:'';
-function link(photos=true){const o={...S,h:String(S.h||'').trim(),l:String(S.l||'').trim()},x=[];for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}return location.href.split(/[?#]/)[0]+'?d='+enc(o)+(x.length?'#'+x.join('&'):'')}
+function link(photos=true,pf=null){const o={...S,h:String(S.h||'').trim(),l:String(S.l||'').trim()},x=[];if(!(o.ls||[]).some(l=>l&&l[0]))delete o.ls;if(!(o.ut||[]).some(u=>u&&u[0]))delete o.ut;if(!o.st)delete o.st;if(pf)o.pf=pf;for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}return location.href.split(/[?#]/)[0]+'?d='+enc(o)+(x.length?'#'+x.join('&'):'')}
 const logo=()=>pic(S.l)?`<img referrerpolicy="no-referrer" class="logo" src="${esc(S.l)}" alt="${esc(S.b)} logo" onerror="this.remove()">`:'';
 
-function on(c){const l=[1,3,5].map(i=>{const v=parseInt(c.substr(i,2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});const L=.2126*l[0]+.7152*l[1]+.0722*l[2];return 1.05/(L+.05)>=(L+.05)/.0587?'#FFFFFF':'#0F172A'}
+function on(c){const l=[1,3,5].map(i=>{const v=parseInt(c.substr(i,2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});const L=.2126*l[0]+.7152*l[1]+.0722*l[2];return 1.05/(L+.05)>=(L+.05)/.0597?'#FFFFFF':'#111827'}
 function theme(){const r=document.documentElement.style,a=hex(S.c1)?S.c1:'#0F172A',b=hex(S.c2)?S.c2:'#C59B27';r.setProperty('--p',a);r.setProperty('--s',b);r.setProperty('--op',on(a));r.setProperty('--os',on(b))}
 const avatar=()=>{const i=esc(S.n.trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase());return`<div class="av">${pic(S.h)?`<img referrerpolicy="no-referrer" src="${esc(S.h)}" alt="${esc(S.n)}" onerror="this.replaceWith('${i.replace(/[&#;\d']/g,'')}')">`:i}</div>`};
 
@@ -93,32 +100,38 @@ const C=[
 ['Rent vs. buy, 5 years',0,[['rent','Monthly rent',500,10000,50,2200],['inc','Yearly rent increase %',0,10,.5,4],price,down,rate,app],v=>{let r=0;for(let y=0;y<5;y++)r+=v.rent*12*(1+v.inc/100)**y;const L=v.price*(1-v.down/100),val=v.price*(1+v.app/100)**5,eq=val-bal(L,v.rate,60),own=(pmt(L,v.rate)+v.price*.015/12)*60;return[['Rent spent over 5 years',money(r)],['Owner payments (incl. 1.5% tax + insurance)',money(own)],['Home equity after 5 years',money(eq),eq>0],['Equity after 7% selling costs',money(eq-val*.07),eq>val*.07]]}],
 ['Cost of waiting',0,[price,down,rate,['later','Rate in 12 months %',0,12,.125,6],app],v=>{const P=v.price*(1+v.app/100),d=v.down/100,L=v.price*(1-d),a=pmt(L,v.rate),b=pmt(P*(1-d),v.later);return[['Buy today: principal & interest',money(a)],['Wait: principal & interest',money(b)],['Monthly change if you wait',money(b-a),b<a],['Extra down payment if you wait',money((P-v.price)*d)],['Equity gained in year 1 by buying today',money(P-v.price+L-bal(L,v.rate,12)),1]]}],
 ['Walk-away check',1,[['sale','Expected sale price',50000,2000000,5000,500000],['pay','Mortgage payoff',0,1500000,5000,280000],['rep','Repairs & concessions',0,100000,500,5000],['bro','Brokerage fees %',0,8,.25,5],['cc','Other closing costs %',0,6,.25,2]],v=>{const f=v.sale*(v.bro+v.cc)/100,n=v.sale-v.pay-v.rep-f;return[['Fees and closing costs',money(f)],['Net walk-away cash',money(n),n>=0]]}],
-['Compare offers',1,['A','B','C'].flatMap((o,i)=>[['p'+i,`Offer ${o}: price`,50000,2000000,1000,[500000,510000,495000][i]],['c'+i,`Offer ${o}: concessions`,0,100000,500,[0,15000,0][i]],['k'+i,`Offer ${o}: closing costs %`,0,12,.25,7]]),v=>{const n=[0,1,2].map(i=>v['p'+i]*(1-v['k'+i]/100)-v['c'+i]),m=Math.max(...n);return n.map((x,i)=>[`Offer ${'ABC'[i]} net before payoff${x===m?' (highest)':''}`,money(x),x===m])}]
+['Compare offers',1,[['pay','Estimated mortgage payoff',0,1500000,5000,0]].concat(['A','B','C'].flatMap((o,i)=>[['p'+i,`Offer ${o}: price`,50000,2000000,1000,[500000,510000,495000][i]],['c'+i,`Offer ${o}: concessions`,0,100000,500,[0,15000,0][i]],['k'+i,`Offer ${o}: closing costs %`,0,12,.25,7]])),v=>{const n=[0,1,2].map(i=>v['p'+i]*(1-v['k'+i]/100)-v['c'+i]),m=Math.max(...n);return n.flatMap((x,i)=>{const t='Offer '+'ABC'[i];return[[t+': net before payoff'+(x===m?' (highest)':''),money(x),x===m],[t+': estimated net after payoff',money(x-v.pay),x-v.pay>=0]]})}]
 ];
 const V=C.map(c=>Object.fromEntries(c[2].map(f=>[f[0],f[5]])));let cur=0;
 function calc(i){cur=i;const[name,sd,fields,fn]=C[i];
  $('side').innerHTML=['Buyer','Seller'].map((t,k)=>`<button class="${k===sd?'on':''}" data-c="${k?4:0}">${t}</button>`).join('');
  $('picks').innerHTML=C.map((c,k)=>c[1]===sd?`<button class="${k===i?'on':''}" data-c="${k}">${c[0]}</button>`:'').join('');
- $('calc').innerHTML=`<h2>${name}</h2><div class="grid">`+fields.map(f=>{const a=`min="${f[2]}" max="${f[3]}" step="${f[4]}" value="${V[i][f[0]]}" data-k="${f[0]}"`;return`<label>${f[1]}<input type="number" ${a}><input type="range" ${a} aria-label="${f[1]}"></label>`}).join('')+'</div><div class="out" aria-live="polite"></div><small>Illustrative estimates for planning purposes only.</small>';result()}
-function result(){$('calc').querySelector('.out').innerHTML=C[cur][3](V[cur]).map(r=>`<div><span>${r[0]}</span><b class="${r[2]?'g':''}">${r[1]}</b></div>`).join('')}
-$('calc').oninput=e=>{const k=e.target.dataset.k;if(!k)return;V[cur][k]=k==='app'?+e.target.value:Math.max(0,+e.target.value);$('calc').querySelectorAll(`[data-k="${k}"]`).forEach(x=>{if(x!==e.target)x.value=e.target.value});result()};
-$('t0').onclick=e=>{if(e.target.dataset.c)calc(+e.target.dataset.c)};
+ $('calc').innerHTML=`<h2>${name}</h2><div class="grid">`+fields.map(f=>{const k=f[0];return`<div class="fld"><span>${f[1]}</span><div class="st"><button type="button" data-s="${k}" data-d="-1" aria-label="Decrease ${f[1]}">−</button><input class="num" inputmode="decimal" data-k="${k}" aria-label="${f[1]}" value="${fmt(V[i][k],f)}"><button type="button" data-s="${k}" data-d="1" aria-label="Increase ${f[1]}">+</button></div><input type="range" min="${f[2]}" max="${f[3]}" step="${f[4]}" value="${V[i][k]}" data-k="${k}" aria-label="${f[1]} slider"></div>`}).join('')+'</div><div class="out" aria-live="polite"></div><div class="row lead"></div><small>Illustrative estimates for planning purposes only.</small>';result()}
+const fmt=(n,f)=>f&&!/%/.test(f[1])?Math.round(n).toLocaleString('en-US'):String(n),FD=k=>C[cur][2].find(f=>f[0]===k);
+function result(){const[name,,fields,fn]=C[cur],r=fn(V[cur]),sh=r.some(x=>x[0]==='Net walk-away cash'&&x[2]===false);
+ const body=`Hi ${S.n}, here is my ${name} estimate (illustrative only):\n`+fields.map(f=>f[1]+': '+fmt(V[cur][f[0]],f)).join('\n')+'\n\n'+r.map(x=>x[0]+': '+x[1]).join('\n'),em=String(S.u||'').includes('@')&&!web(S.u)?String(S.u).replace(/^mailto:/,''):'';
+ $('calc').querySelector('.out').innerHTML=r.map(x=>`<div><span>${x[0]}</span><b class="${x[2]?'g':''}">${x[1]}</b></div>`).join('')+(sh?'<p class="alert" role="alert">Estimated shortfall: Seller may need to bring cash to closing or discuss a short sale.</p>':'');
+ $('calc').querySelector('.lead').innerHTML=(tel(S.x)?`<a class="btn pri" href="sms:${tel(S.x)}?&body=${encodeURIComponent(body)}">Text My Estimate to ${esc(S.n)}</a>`:'')+(em?`<a class="btn sec" href="mailto:${esc(em)}?subject=${encodeURIComponent('My '+name+' estimate')}&body=${encodeURIComponent(body)}">Email My Estimate</a>`:'')}
+function put(k,n,src){V[cur][k]=n;$('calc').querySelectorAll(`[data-k="${k}"]`).forEach(x=>{if(x!==src)x.value=x.type==='range'?n:fmt(n,FD(k))});result()}
+$('calc').oninput=e=>{const k=e.target.dataset.k;if(!k)return;let n=parseFloat(String(e.target.value).replace(/[^\d.-]/g,''));if(isNaN(n))n=0;put(k,k==='app'?n:Math.max(0,n),e.target)};
+$('calc').onchange=e=>{const k=e.target.dataset.k;if(k&&e.target.type!=='range')e.target.value=fmt(V[cur][k],FD(k))};
+$('t0').onclick=e=>{const d=e.target.dataset;if(d.c)calc(+d.c);if(d.s){const f=FD(d.s),st=d.s==='down'?1:f[4];put(d.s,Math.min(f[3],Math.max(f[2],Math.round((V[cur][d.s]+st*d.d)*1e4)/1e4)),null)}};
 
 /* hub */
 const STAGES=[['Pre-Approval & Strategy','Gather income documents for your lender|Get a pre-approval letter|List must-haves and budget','Market research, search setup and offer strategy.'],['Offer Accepted & Earnest Money','Deliver earnest money on time|Verify wire instructions by phone using a known number|Read the key deadlines','Coordinates signatures, deadlines and the title opening.'],['Home Inspection & Negotiations','Schedule and attend the inspection|Review the report|Decide on repair requests','Negotiates repairs or credits and tracks the response window.'],['Appraisal & Loan Underwriting','Answer lender requests quickly|Avoid new debt or job changes|Secure homeowners insurance','Follows the appraisal and keeps lender and title aligned.'],['Final Walkthrough & Clear-to-Close','Review your Closing Disclosure|Transfer utilities|Walk through the home','Confirms repairs, figures and the closing appointment.'],['Closing Day & Keys','Bring photo ID|Send funds as your title officer directs|Collect keys','Reviews the final details with you and hands over the keys.']];
 let done={};try{done=JSON.parse(localStorage.getItem('hubChecks')||'{}')}catch(e){}
-$('t1').innerHTML=STAGES.map((s,i)=>`<details class="card"><summary>${i+1}. ${s[0]}</summary><h3>Your actions</h3>${s[1].split('|').map((a,j)=>`<label><input type="checkbox" data-x="${i}-${j}" ${done[i+'-'+j]?'checked':''}>${a}</label>`).join('')}<h3>What your agent handles</h3><p>${s[2]}</p></details>`).join('');
+function road(){$('t1').innerHTML=STAGES.map((s,i)=>{const c=S.st==i+1;return`<details class="card${c?' curc':''}"${c?' open':''}><summary>${i+1}. ${s[0]}${c?' <span class="cur">Current Step</span>':''}</summary><h3>Your actions</h3>${s[1].split('|').map((a,j)=>`<label><input type="checkbox" data-x="${i}-${j}" ${done[i+'-'+j]?'checked':''}>${a}</label>`).join('')}<h3>What your agent handles</h3><p>${s[2]}</p></details>`}).join('')}
 $('t1').onchange=e=>{done[e.target.dataset.x]=e.target.checked;try{localStorage.setItem('hubChecks',JSON.stringify(done))}catch(x){}};
-const TABS=['Calculators','Roadmap','Trusted Vendors','Knowledge'];function tab(n){TABS.forEach((t,i)=>$('t'+i).hidden=i!==n);$('tabs').innerHTML=TABS.map((t,i)=>`<button class="${i===n?'on':''}" data-t="${i}">${t}</button>`).join('')}
+const TABS=['Calculators','Roadmap','Trusted Vendors','Knowledge'];function tab(n){SV.t=n;saveV();TABS.forEach((t,i)=>$('t'+i).hidden=i!==n);$('tabs').innerHTML=TABS.map((t,i)=>`<button class="${i===n?'on':''}" data-t="${i}">${t}</button>`).join('')}
 $('tabs').onclick=e=>{if(e.target.dataset.t)tab(+e.target.dataset.t)};
-function hub(){theme();document.title=S.n+' | Client Hub';
+function hub(){theme();road();listings();result();document.title=S.n+' | Client Hub';
  const book=web(S.u)||(S.u.includes('@')?'mailto:'+S.u.replace(/^mailto:/,''):'');
  $('head').innerHTML=logo()+avatar()+`<h1>${esc(S.n)}</h1><div>${esc(S.t)}</div><div>${esc(S.b)}</div><div class="row">${tel(S.p)?`<a class="btn sec" href="tel:${tel(S.p)}">Call</a>`:''}${tel(S.x)?`<a class="btn sec" href="sms:${tel(S.x)}">Text</a>`:''}${book?`<a class="btn sec" href="${esc(book)}" target="_blank" rel="noopener">Book a Call / Email</a>`:''}</div>`;
- $('t2').innerHTML=ROLES.map((r,i)=>{const[n='',p='',m='']=S.v[i]||[];return`<div class="card"><h3>${r}</h3><p>${esc(n)||'Ask your agent'}</p><div class="row">${tel(p)?`<a class="btn pri" href="tel:${tel(p)}">Call</a>`:''}${m?`<a class="btn" href="mailto:${esc(m)}">Email</a>`:''}</div></div>`}).join('');
+ $('t2').innerHTML=ROLES.map((r,i)=>{const[n='',p='',m='']=S.v[i]||[];return`<div class="card"><h3>${r}</h3><p>${esc(n)||'Ask your agent'}</p><div class="row">${tel(p)?`<a class="btn pri" href="tel:${tel(p)}">Call</a>`:''}${m?`<a class="btn" href="mailto:${esc(m)}">Email</a>`:''}</div></div>`}).join('')+utils();
  $('foot').innerHTML=`© ${new Date().getFullYear()} ${esc(S.b)}. Equal Housing Opportunity.<br>Information and estimates are for general planning only and are not legal, tax, lending or financial advice. Confirm all figures with licensed professionals.`+(shared?`<p><a href="${location.pathname}">Are you a Realtor? Build your free branded hub</a></p>`:'')}
 
 /* setup */
-function form(){
+function form(){extra();
  $('fAgent').innerHTML=AF.map(([k,l])=>{const img=k==='h'||k==='l',up=img&&uploaded(k);return`<div><label>${l}<input data-a="${k}" value="${up?'':esc(S[k])}" ${up?'placeholder="Using uploaded image"':''}></label>${img?`<small data-badge="${k}" role="status"></small><input type="file" accept="image/*" data-up="${k}" hidden><button type="button" data-pick="${k}">${k==='h'?'Upload Photo':'Upload Logo'}</button> <button type="button" data-rm="${k}">Remove</button>`:''}</div>`}).join('');
  $('fVend').innerHTML=ROLES.map((r,i)=>`<div><h3>${r}</h3>${['Name / company','Phone','Email'].map((l,j)=>`<label>${l}<input data-v="${i}-${j}" value="${esc(S.v[i]?.[j])}"></label>`).join('')}</div>`).join('');
  $('colors').innerHTML=[['c1','Primary'],['c2','Secondary']].map(([k,l])=>`<label>${l}<div class="row"><input type="color" data-a="${k}" value="${esc(S[k])}"><input data-a="${k}" value="${esc(S[k])}" maxlength="7" style="width:110px" aria-label="${l} hex"></div></label>`).join('')}
@@ -129,7 +142,7 @@ function status(k){const el=document.querySelector(`[data-badge="${k}"]`),u=Stri
 function update(){hub();$('link').value=link();status('h');status('l');
  const n=link().length,long=n>2000&&(uploaded('h')||uploaded('l'));$('warn').hidden=!long;
  $('warn').textContent=long?`Your link is ${n.toLocaleString()} characters, over the 2,000 limit for reliable SMS/WhatsApp sharing. Remove the uploaded image and paste a hosted https image URL instead.`:'';try{localStorage.setItem('hubDraft',JSON.stringify(S))}catch(e){}}
-$('setup').addEventListener('input',e=>{const{a,v}=e.target.dataset,val=e.target.value;if(a){if(a[0]==='c'){if(!hex(val))return;document.querySelectorAll(`[data-a="${a}"]`).forEach(x=>{if(x!==e.target)x.value=val})}S[a]=val}else if(v){const[i,j]=v.split('-');(S.v[i]=S.v[i]||['','',''])[j]=val}else return;update()});
+$('setup').addEventListener('input',e=>{const{a,v,l,u}=e.target.dataset,val=e.target.value;if(a){if(a[0]==='c'){if(!hex(val))return;document.querySelectorAll(`[data-a="${a}"]`).forEach(x=>{if(x!==e.target)x.value=val})}S[a]=val}else if(v){const[i,j]=v.split('-');(S.v[i]=S.v[i]||['','',''])[j]=val}else if(l){const[i,j]=l.split('-');(S.ls[i]=S.ls[i]||['','','Active',''])[j]=val}else if(u){const[i,j]=u.split('-');(S.ut[i]=S.ut[i]||['','',''])[j]=val}else return;update()});
 $('fAgent').onclick=e=>{const{pick,rm}=e.target.dataset;if(pick)document.querySelector(`[data-up="${pick}"]`).click();if(rm){S[rm]='';form();update()}};
 $('fAgent').onchange=e=>{const k=e.target.dataset.up,file=k&&e.target.files[0];if(!file)return;const im=new Image(),src=URL.createObjectURL(file);
  im.onload=()=>{const c=document.createElement('canvas'),g=c.getContext('2d'),W=im.naturalWidth,H=im.naturalHeight;
@@ -145,7 +158,12 @@ const buy=(i,t)=>`<p class="nudge">${t} <a href="${PRODUCTS[i][2]}" target="_bla
 $('nudges').innerHTML=buy(1,'Your hub has seller calculators. Pair them with')+buy(2,'Keep clients moving through the roadmap with these transaction scripts:');
 $('vault').innerHTML=`<div class="card bundle"><h2>All-in-One Bundle: $199</h2><p>All 7 resources. $367 bought separately, so you save $168 (46% off).</p><a class="btn" href="${BUNDLE}" target="_blank" rel="noopener">Get the bundle</a></div><h2>Agent Resource Library</h2><div class="grid">${PRODUCTS.map(p=>`<div class="card"><h3>${p[0]}</h3><p>$${p[1]}</p><a class="btn" href="${p[2]}" target="_blank" rel="noopener">View</a></div>`).join('')}</div><div class="card"><h2>Included Client Knowledge Hub (10 Built-In Buyer &amp; Seller Guides)</h2><p>These 10 interactive guides are already active inside your shared Client Hub link at zero cost. Clients see them under the Knowledge tab, in your brand colors and with no ads.</p><button class="pri" id="goKb">Open Live Client Preview → Knowledge Tab</button></div><div class="card">Need help or have a team? <a href="${SETUP}" target="_blank" rel="noopener">Done-For-You 24-Hour Setup ($89)</a> or <a href="${TEAM}" target="_blank" rel="noopener">Multi-Agent Team License ($349)</a></div>`;
 
-$('vault').onclick=e=>{if(e.target.id==='goKb'){mode(false);tab(3);scrollTo(0,0)}};
+$('vault').onclick=e=>{if(e.target.id==='goKb'){mode('preview');tab(3)}};
+function extra(){$('fExtra').innerHTML=`<h3>Current client deal stage</h3><select data-a="st" aria-label="Current client deal stage"><option value="">None</option>${STAGES.map((x,i)=>`<option value="${i+1}"${S.st==i+1?' selected':''}>${i+1}. ${x[0]}</option>`).join('')}</select><h3>Featured listings (up to 3)</h3>`+[0,1,2].map(i=>`<div class="grid">`+['Address / title','Price','Status','Listing URL'].map((t,j)=>j===2?`<label>${t}<select data-l="${i}-2">${['Active','Under Contract','Just Sold'].map(o=>`<option${g(S.ls,i,2)===o?' selected':''}>${o}</option>`).join('')}</select></label>`:`<label>${t}<input data-l="${i}-${j}" value="${esc(g(S.ls,i,j))}"></label>`).join('')+'</div>').join('<hr>')+'<h3>Local utilities &amp; services</h3>'+UT.map((r,i)=>'<div class="grid">'+['name','phone','website'].map((t,j)=>`<label>${r} ${t}<input data-u="${i}-${j}" value="${esc(g(S.ut,i,j))}"></label>`).join('')+'</div>').join('<hr>')}
+function listings(){const L=(Array.isArray(S.ls)?S.ls:[]).filter(l=>l&&l[0]);$('listings').innerHTML=L.length?'<div class="strip">'+L.map(l=>{const c=web(l[3]),T=c?'a':'div';return`<${T} class="lc"${c?` href="${esc(l[3])}" target="_blank" rel="noopener"`:''}><span class="bdg ${{'Under Contract':'a2','Just Sold':'a3'}[l[2]]||'a1'}">${esc(l[2]||'Active')}</span><b>${esc(l[0])}</b><span>${esc(l[1])}</span></${T}>`}).join('')+'</div>':''}
+function utils(){const u=Array.isArray(S.ut)?S.ut:[];if(!u.some(x=>x&&x[0]))return'';return'<h2 style="grid-column:1/-1;margin-top:8px">Local Utilities &amp; Services</h2>'+UT.map((r,i)=>{const[n,p,w]=u[i]||[];return n?`<div class="card"><h3>${r}</h3><p>${esc(n)}</p><div class="row">${tel(p)?`<a class="btn pri" href="tel:${tel(p)}">Call</a>`:''}${web(w)?`<a class="btn" href="${esc(w)}" target="_blank" rel="noopener">Website</a>`:''}</div></div>`:''}).join('')}
+function applyPf(){const p=S.pf;if(!p||typeof p!=='object')return;const n=x=>Math.max(0,Math.min(1e8,+x||0));if(p.p)[0,2,3].forEach(i=>V[i].price=n(p.p));if(p.s){V[4].sale=n(p.s);[0,1,2].forEach(i=>V[5]['p'+i]=n(p.s))}if(p.o)V[4].pay=V[5].pay=n(p.o)}
+$('pfg').onclick=async()=>{const n=id=>Math.max(0,parseFloat($(id).value.replace(/[^\d.]/g,''))||0),pf={};[['p','pfp'],['s','pfs'],['o','pfo']].forEach(([k,id])=>{if(n(id))pf[k]=n(id)});const u=link(true,Object.keys(pf).length?pf:null);$('pfl').value=u;try{await navigator.clipboard.writeText(u);$('msg').textContent='Custom link copied.'}catch(e){$('pfl').select()}};
 /* QR: byte mode, error correction L, mask 0 */
 function qr(text){const E=[7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,28,28,28,28,30,30,26,28,30,30,30,30,30,30,30,30,30,30,30,30,30,30],N=[1,1,1,1,1,2,2,2,2,4,4,4,4,4,6,6,6,6,7,8,8,9,9,10,12,12,12,13,14,15,16,17,18,19,19,20,21,22,24,25];
  const b=new TextEncoder().encode(text);let v=0,raw,cap,e,n;
@@ -168,10 +186,11 @@ function qr(text){const E=[7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,
  let path='';for(let y=0;y<s;y++)for(let x=0;x<s;x++)if(m[y][x]^(!F[y][x]&&!((x+y)&1)))path+=`M${x+4} ${y+4}h1v1h-1z`;
  return`<svg viewBox="0 0 ${s+8} ${s+8}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`}
 $('mkFlyer').onclick=()=>{const code=qr(link(false));if(!code){$('msg').textContent='Your link is too long for a QR code. Shorten the URLs or vendor details.';return}
- $('flyer').innerHTML=`<div class="row"><button class="pri" onclick="print()">Print / Save as PDF</button><button onclick="flyer.hidden=true">Close</button></div><div class="sheet">${logo()}${avatar()}<h2>${esc(S.n)}</h2><p>${esc(S.t)}, ${esc(S.b)}</p><h1>Scan to Calculate Your Monthly Payment &amp; Cash-to-Close</h1>${code}<p>${esc(S.p)}</p><small>Illustrative estimates for planning purposes only. Equal Housing Opportunity.</small></div>`;$('flyer').hidden=false};
+ $('flyer').innerHTML=`<div class="row"><button class="pri" onclick="print()">Print / Save as PDF</button><button onclick="flyer.hidden=true">Close</button></div><div class="sheet">${logo()}${avatar()}<h2>${esc(S.n)}</h2><p>${esc(S.t)}, ${esc(S.b)}</p><h1>Scan to calculate your monthly payment on this home &amp; access the full buyer roadmap.</h1>${code}<p>${esc(S.p)}</p><small>Illustrative estimates for planning purposes only. Equal Housing Opportunity.</small></div>`;$('flyer').hidden=false};
 
-function mode(setup){$('setup').hidden=!setup;$('clientSlot').hidden=setup;$(setup?'phone':'clientSlot').append($('hub'));$('mS').className=setup?'on':'';$('mC').className=setup?'':'on'}
-$('mS').onclick=()=>mode(true);$('mC').onclick=()=>mode(false);
+const SV=(()=>{try{return JSON.parse(sessionStorage.getItem('hubView'))||{}}catch(e){return{}}})(),saveV=()=>{try{sessionStorage.setItem('hubView',JSON.stringify(SV))}catch(e){}};
+function mode(m){SV.m=m;saveV();$('setup').hidden=m!=='setup';$('kits').hidden=m!=='kits';$('clientSlot').hidden=m!=='preview';$('stick').hidden=m!=='setup';$(m==='setup'?'phone':'clientSlot').append($('hub'));[['mS','setup'],['mC','preview'],['mK','kits']].forEach(([i,k])=>$(i).className=m===k?'on':'');scrollTo(0,0)}
+$('mS').onclick=()=>mode('setup');$('mC').onclick=()=>mode('preview');$('mK').onclick=()=>mode('kits');$('goPrev').onclick=()=>mode('preview');
 
 const KB=[
 ['b',`Pre-Approval vs. Pre-Qualification: What’s the Difference?`,`A pre-qualification is only a rough estimate based on numbers you tell a lender over the phone, whereas a formal pre-approval means a lender has verified your income, credit, and assets. In a competitive market, sellers treat a verified pre-approval letter as proof you can actually close. Getting fully pre-approved before touring homes locks in your true budget and puts your offer at the front of the line.`,`Ask your lender for a "fully underwritten pre-approval" if possible—it makes your offer almost as strong as cash.`],
@@ -191,6 +210,6 @@ function kb(){$('kp').querySelectorAll('button').forEach(b=>b.className=b.datase
  const r=KB.filter(k=>(!kf||k[0]===kf)&&(k[1]+' '+k[2]+' '+k[3]).toLowerCase().includes(kq));
  $('kl').innerHTML=r.map(k=>`<details class="card kb"><summary><span class="tag">${k[0]==='b'?'For buyers':'For sellers'}</span>${md(k[1])}</summary><div class="body"><p>${md(k[2])}</p><p class="tip"><b>Pro Tip:</b> ${md(k[3])}</p></div></details>`).join('')||'<p class="card">No guides match your search.</p>'}
 $('kq').oninput=e=>{kq=e.target.value.trim().toLowerCase();kb()};$('kp').onclick=e=>{if(e.target.dataset.f!==undefined){kf=e.target.dataset.f;kb()}};kb();
-calc(0);tab(0);
-if(shared){hub();$('modes').remove();$('setup').remove();$('clientSlot').append($('hub'))}else{form();update();mode(true)}
+applyPf();calc(S.pf&&S.pf.s&&!S.pf.p?4:0);tab(SV.t>=0&&SV.t<4?SV.t:0);
+if(shared){hub();$('modes').remove();$('setup').remove();$('kits').remove();$('stick').remove();$('clientSlot').append($('hub'))}else{form();update();mode(['setup','preview','kits'].includes(SV.m)?SV.m:'setup')}
 </script></body></html>
