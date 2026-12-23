@@ -18,14 +18,15 @@ const hex=c=>/^#[0-9a-f]{6}$/i.test(c);
 /* Sanitizers: every value decoded from ?d=, #fragment or localStorage passes through these */
 const MAXQ=8000,str=(x,n)=>typeof x==='string'?x.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,n):'';
 const FILL=/^(yes|no|n\/a|na|none|test|testing)$/i,nm=x=>{const t=str(x,80);return FILL.test(t.replace(/[.\s]+$/,''))?'':t};
-const safeUrl=x=>{const t=str(x,1000);if(!/^https:\/\//i.test(t))return'';try{const u=new URL(t);return u.protocol==='https:'&&!u.username&&!u.password&&/^[a-z0-9-]+(\.[a-z0-9-]+)*\.([a-z]{2,}|xn--[a-z0-9-]+)$/i.test(u.hostname)?u.href:''}catch(e){return''}};
+const safeUrl=(x,max=1000)=>{const t=str(x,max);if(!/^https:\/\//i.test(t))return'';try{const u=new URL(t);return u.protocol==='https:'&&!u.username&&!u.password&&/^[a-z0-9-]+(\.[a-z0-9-]+)*\.([a-z]{2,}|xn--[a-z0-9-]+)$/i.test(u.hostname)?u.href:''}catch(e){return''}};
 const safeMail=x=>{const t=str(x,120);return/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(t)?t:''};
 const safeTel=x=>{const t=str(x,30);return/^[\d\s()+.\-]*$/.test(t)?t:''};
-const safeImg=x=>safeUrl(x)||(typeof x==='string'&&x.length<150000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x)?x:'');
+const safeImg=x=>(typeof x==='string'&&x.trim().length<=4000?safeUrl(x,4000):'')||(typeof x==='string'&&x.length<150000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x)?x:'');
 const hx6=x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x);
 function clean(d,F){if(!d||typeof d!=='object'||Array.isArray(d))return F;const o={...F},has=k=>Object.prototype.hasOwnProperty.call(d,k),sub=(k,i)=>Array.isArray(d[k])&&Array.isArray(d[k][i])?d[k][i]:[];
  if(has('n'))o.n=str(d.n,80)||F.n;if(has('t'))o.t=str(d.t,80);if(has('b'))o.b=str(d.b,80);if(has('p'))o.p=safeTel(d.p);if(has('x'))o.x=safeTel(d.x);if(has('u'))o.u=safeUrl(d.u);if(has('e'))o.e=safeMail(d.e);
- else if(Object.keys(d).length){o.e=safeMail(d.u);if(!has('u'))o.u=''} // older links had one combined fieldif(has('h'))o.h=safeImg(d.h);if(has('l'))o.l=safeImg(d.l);
+ else if(Object.keys(d).length){o.e=safeMail(d.u);if(!has('u'))o.u=''}
+ if(has('h'))o.h=safeImg(d.h);if(has('l'))o.l=safeImg(d.l);
  if(has('c1'))o.c1=hx6(d.c1)?d.c1:F.c1;if(has('c2'))o.c2=hx6(d.c2)?d.c2:F.c2;if(has('st'))o.st=/^[1-6]$/.test(String(d.st))?String(d.st):'';
  if(has('v'))o.v=ROLES.map((r,i)=>{const a=sub('v',i);return[nm(a[0]),safeTel(a[1]),safeMail(a[2])]});
  if(has('ls'))o.ls=[0,1,2].map(i=>{const a=sub('ls',i);return[str(a[0],120),str(a[1],30),['Active','Under Contract','Just Sold'].includes(a[2])?a[2]:'Active',safeUrl(a[3])]});
@@ -64,13 +65,13 @@ function refresh(){const pf=readPf(),a=link(),b=link(false),c=link(true,pf),key=
  if(key===KEY){showLink();return job}
  KEY=key;const n=++seq;LIVE=a;QRL=b;PFL=c;showLink();
  return job=Promise.all([zlink(),zlink(false),zlink(true,pf)]).then(r=>{if(n===seq){[LIVE,QRL,PFL]=r;showLink()}})}
-const logo=()=>pic(S.l)?`<img referrerpolicy="no-referrer" class="logo" src="${esc(S.l)}" alt="${esc(S.b)} logo">`:'';
+const logo=()=>pic(S.l)?`<img class="logo" src="${esc(S.l)}" alt="${esc(S.b)} logo">`:'';
 
 function on(c){const l=[1,3,5].map(i=>{const v=parseInt(c.substr(i,2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});const L=.2126*l[0]+.7152*l[1]+.0722*l[2];return 1.05/(L+.05)>=(L+.05)/.0597?'#FFFFFF':'#111827'}
 function theme(){const r=document.documentElement.style,a=hex(S.c1)?S.c1:'#0F172A',b=hex(S.c2)?S.c2:'#C59B27';r.setProperty('--p',a);r.setProperty('--s',b);r.setProperty('--op',on(a));r.setProperty('--os',on(b));r.setProperty('--st',ink(b))}
 function ink(c){let v=[1,3,5].map(i=>parseInt(c.substr(i,2),16)),h;const lum=()=>v.reduce((t,x,i)=>{x/=255;return t+[.2126,.7152,.0722][i]*(x<=.03928?x/12.92:((x+.055)/1.055)**2.4)},0);
  while(1.05/(lum()+.05)<4.5)v=v.map(x=>Math.floor(x*.92));return'#'+v.map(x=>x.toString(16).padStart(2,'0')).join('')}
-const avatar=()=>{const i=esc(S.n.trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase());return`<div class="av">${pic(S.h)?`<img referrerpolicy="no-referrer" src="${esc(S.h)}" alt="${esc(S.n)}" data-i="${i}">`:i}</div>`};
+const avatar=()=>{const i=esc(S.n.trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase());return`<div class="av">${pic(S.h)?`<img src="${esc(S.h)}" alt="${esc(S.n)}" data-i="${i}">`:i}</div>`};
 
 /* calculators */
 const money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
@@ -121,8 +122,8 @@ function form(){extra();
  $('colors').innerHTML=[['c1','Primary'],['c2','Secondary']].map(([k,l])=>`<label>${l}<div class="row"><input type="color" data-a="${k}" value="${esc(S[k])}"><input data-a="${k}" value="${esc(S[k])}" maxlength="7" style="width:110px" aria-label="${l} hex"></div></label>`).join('')}
 function status(k){const el=document.querySelector(`[data-badge="${k}"]`),u=String(S[k]||'').trim();if(!el)return;
  const show=ok=>{if(String(S[k]||'').trim()!==u)return;el.textContent=ok?'Image loaded ✓':'Invalid image link — must be a direct .jpg/.png URL';el.style.color=ok?'#047857':'#B91C1C'};
- if(!u){el.textContent='';return}if(!/^(https:\/\/|data:image\/jpeg;base64,)/i.test(u))return show(false);
- const im=new Image();im.referrerPolicy='no-referrer';im.onload=()=>show(true);im.onerror=()=>show(false);im.src=u}
+ if(!u){el.textContent='';return}if(!safeImg(u))return show(false);
+ const im=new Image();im.onload=()=>show(true);im.onerror=()=>show(false);im.src=u}
 function update(){hub();status('h');status('l');try{localStorage.setItem('hubDraft',JSON.stringify(S))}catch(e){}return refresh()}
 $('setup').addEventListener('change',e=>{const l=e.target.dataset.l;if(l&&l.endsWith('-1')){const i=l.split('-')[0];e.target.value=(S.ls[i]=S.ls[i]||['','','Active',''])[1]=fmtPrice(e.target.value);update()}});
 $('setup').addEventListener('input',e=>{const{a,v,l,u}=e.target.dataset,val=e.target.value;if(a){if(a[0]==='c'){if(!hex(val))return;document.querySelectorAll(`[data-a="${a}"]`).forEach(x=>{if(x!==e.target)x.value=val})}S[a]=val}else if(v){const[i,j]=v.split('-');(S.v[i]=S.v[i]||['','',''])[j]=val}else if(l){const[i,j]=l.split('-');(S.ls[i]=S.ls[i]||['','','Active',''])[j]=val}else if(u){const[i,j]=u.split('-');(S.ut[i]=S.ut[i]||['','',''])[j]=val}else return;update()});
