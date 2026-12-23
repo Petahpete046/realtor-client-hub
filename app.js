@@ -1,3 +1,4 @@
+(async()=>{
 /* OWNER: replace these links with your own Gumroad / checkout URLs */
 const PRODUCTS=[['The 2026 Buyer Representation & Commission Script Kit',67,'https://homebuyeros.gumroad.com/l/xnxkbp'],['The Modern iPad Listing Presentation & CMA Deck',67,'https://homebuyeros.gumroad.com/l/oyyear'],['The 35+ Contract-to-Close Email & SMS Swipe Vault',49,'https://homebuyeros.gumroad.com/l/nbvpf'],['Open House Lead-Capture & QR Sign-In System',49,'https://homebuyeros.gumroad.com/l/qyqspr'],['Pre-Listing Home Prep & Room-by-Room Staging Guide',47,'https://homebuyeros.gumroad.com/l/fgwlue'],['Inspection & Repair Negotiation Playbook',47,'https://homebuyeros.gumroad.com/l/ojvqqf'],['5-Year Post-Close Homeowner & Referral Kit',41,'https://homebuyeros.gumroad.com/l/goukle']];
 const BUNDLE='https://homebuyeros.gumroad.com/l/mzqmb',SETUP='https://homebuyeros.gumroad.com/l/puhjxy',STARTER='https://homebuyeros.gumroad.com/l/reviu';
@@ -31,15 +32,37 @@ function clean(d,F){if(!d||typeof d!=='object'||Array.isArray(d))return F;const 
  if(d.pf&&typeof d.pf==='object'){const n=x=>typeof x==='number'&&isFinite(x)&&x>0&&x<=1e8?x:0;o.pf={p:n(d.pf.p),s:n(d.pf.s),o:n(d.pf.o)}}
  return o}
 let S=fresh(),shared=false;
-const q=new URLSearchParams(location.search).get('d');
-function loadFromURL(){if(!q||q.length>MAXQ||!/^[\w-]+$/.test(q))return false;try{const d=dec(q);if(JSON.stringify(d).length>12000)return false;S=clean(d,S);return true}catch(e){return false}}
-try{shared=loadFromURL();if(!shared)S=clean(JSON.parse(localStorage.getItem('hubDraft')||'{}'),S)}catch(e){}
+/* ?z= is deflate-compressed; ?d= (plain base64) links keep working */
+const Q=new URLSearchParams(location.search),z=Q.get('z'),q=Q.get('d');
+async function unzip(t){const bytes=Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ const rd=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),dc=new TextDecoder();let out='';
+ for(;;){const{done,value}=await rd.read();if(done)return out+dc.decode();out+=dc.decode(value,{stream:true});if(out.length>40000)throw new Error('too big')}}
+async function loadFromURL(){const t=z||q;if(!t||t.length>MAXQ||!/^[\w-]+$/.test(t))return false;try{const d=z?JSON.parse(await unzip(z)):dec(q);if(JSON.stringify(d).length>12000)return false;S=clean(d,S);return true}catch(e){return false}}
+try{shared=await loadFromURL();if(!shared)S=clean(JSON.parse(localStorage.getItem('hubDraft')||'{}'),S)}catch(e){}
+if(z&&!shared){document.body.innerHTML='<div class="wrap"><p class="alert" role="alert">This link could not be opened. Update your browser, or ask your agent to send the link again.</p></div>';return}
 if(!Array.isArray(S.v))S.v=fresh().v;{const fr=fresh();if(!Array.isArray(S.ls))S.ls=fr.ls;if(!Array.isArray(S.ut))S.ut=fr.ut;if(S.st==null)S.st=''}
 // Uploaded images travel after # (never sent to the web server, so no "URL too long" errors)
 if(shared){const H=new URLSearchParams(location.hash.slice(1));for(const k of['h','l']){const x=H.get(k);if(x&&x.length<150000&&/^[\w-]+=*$/.test(x))S[k]='data:image/jpeg;base64,'+x.replace(/-/g,'+').replace(/_/g,'/')}}
 const uploaded=k=>String(S[k]).startsWith('data:');
 const pic=u=>safeImg(u);
-function link(photos=true,pf=null){const o={...S,h:String(S.h||'').trim(),l:String(S.l||'').trim()},x=[];if(!(o.ls||[]).some(l=>l&&l[0]))delete o.ls;if(!(o.ut||[]).some(u=>u&&u[0]))delete o.ut;if(!o.st)delete o.st;if(pf)o.pf=pf;for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}return location.href.split(/[?#]/)[0]+'?d='+enc(o)+(x.length?'#'+x.join('&'):'')}
+/* Store only what differs from the defaults. A blanked field stays as '' so the default does not come back. */
+function compact(o){const F=fresh(),out={},trim=r=>{let n=r.length;while(n&&!r[n-1])n--;return r.slice(0,n)};
+ for(const[k,v]of Object.entries(o)){if(JSON.stringify(v)===JSON.stringify(F[k])||(v===''&&!F[k]))continue;out[k]=['v','ls','ut'].includes(k)?v.map(trim):v}return out}
+function parts(photos,pf){const o={...S,h:String(S.h||'').trim(),l:String(S.l||'').trim()},x=[];if(!(o.ls||[]).some(l=>l&&l[0]))delete o.ls;if(!(o.ut||[]).some(u=>u&&u[0]))delete o.ut;if(!o.st)delete o.st;if(pf)o.pf=pf;for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}
+ return{base:location.href.split(/[?#]/)[0],o:compact(o),hash:x.length?'#'+x.join('&'):''}}
+const link=(photos=true,pf=null)=>{const p=parts(photos,pf);return p.base+'?d='+enc(p.o)+p.hash};
+async function zlink(photos=true,pf=null){const p=parts(photos,pf),plain=p.base+'?d='+enc(p.o)+p.hash;
+ try{const st=new Blob([JSON.stringify(p.o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));let b='';new Uint8Array(await new Response(st).arrayBuffer()).forEach(c=>b+=String.fromCharCode(c));
+  const u=p.base+'?z='+btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')+p.hash;return u.length<plain.length?u:plain}catch(e){return plain}}
+/* Links are built ahead of the tap, because phones only allow copy/share straight from a tap */
+let LIVE='',QRL='',PFL='',seq=0,KEY='',job;
+const readPf=()=>{const pf={};[['p','pfp'],['s','pfs'],['o','pfo']].forEach(([k,id])=>{const n=Math.max(0,parseFloat($(id).value.replace(/[^\d.]/g,''))||0);if(n)pf[k]=n});return Object.keys(pf).length?pf:null};
+function showLink(){$('link').value=LIVE;const n=LIVE.length,long=n>2000&&(uploaded('h')||uploaded('l'));$('warn').hidden=!long;
+ $('warn').textContent=long?`Your link is ${n.toLocaleString()} characters, over the 2,000 limit for reliable SMS/WhatsApp sharing. Remove the uploaded image and paste a hosted https image URL instead.`:''}
+function refresh(){const pf=readPf(),a=link(),b=link(false),c=link(true,pf),key=[a,b,c].join();
+ if(key===KEY){showLink();return job}
+ KEY=key;const n=++seq;LIVE=a;QRL=b;PFL=c;showLink();
+ return job=Promise.all([zlink(),zlink(false),zlink(true,pf)]).then(r=>{if(n===seq){[LIVE,QRL,PFL]=r;showLink()}})}
 const logo=()=>pic(S.l)?`<img referrerpolicy="no-referrer" class="logo" src="${esc(S.l)}" alt="${esc(S.b)} logo">`:'';
 
 function on(c){const l=[1,3,5].map(i=>{const v=parseInt(c.substr(i,2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});const L=.2126*l[0]+.7152*l[1]+.0722*l[2];return 1.05/(L+.05)>=(L+.05)/.0597?'#FFFFFF':'#111827'}
@@ -99,9 +122,7 @@ function status(k){const el=document.querySelector(`[data-badge="${k}"]`),u=Stri
  const show=ok=>{if(String(S[k]||'').trim()!==u)return;el.textContent=ok?'Image loaded ✓':'Invalid image link — must be a direct .jpg/.png URL';el.style.color=ok?'#047857':'#B91C1C'};
  if(!u){el.textContent='';return}if(!/^(https:\/\/|data:image\/jpeg;base64,)/i.test(u))return show(false);
  const im=new Image();im.referrerPolicy='no-referrer';im.onload=()=>show(true);im.onerror=()=>show(false);im.src=u}
-function update(){hub();$('link').value=link();status('h');status('l');
- const n=link().length,long=n>2000&&(uploaded('h')||uploaded('l'));$('warn').hidden=!long;
- $('warn').textContent=long?`Your link is ${n.toLocaleString()} characters, over the 2,000 limit for reliable SMS/WhatsApp sharing. Remove the uploaded image and paste a hosted https image URL instead.`:'';try{localStorage.setItem('hubDraft',JSON.stringify(S))}catch(e){}}
+function update(){hub();status('h');status('l');try{localStorage.setItem('hubDraft',JSON.stringify(S))}catch(e){}return refresh()}
 $('setup').addEventListener('change',e=>{const l=e.target.dataset.l;if(l&&l.endsWith('-1')){const i=l.split('-')[0];e.target.value=(S.ls[i]=S.ls[i]||['','','Active',''])[1]=fmtPrice(e.target.value);update()}});
 $('setup').addEventListener('input',e=>{const{a,v,l,u}=e.target.dataset,val=e.target.value;if(a){if(a[0]==='c'){if(!hex(val))return;document.querySelectorAll(`[data-a="${a}"]`).forEach(x=>{if(x!==e.target)x.value=val})}S[a]=val}else if(v){const[i,j]=v.split('-');(S.v[i]=S.v[i]||['','',''])[j]=val}else if(l){const[i,j]=l.split('-');(S.ls[i]=S.ls[i]||['','','Active',''])[j]=val}else if(u){const[i,j]=u.split('-');(S.ut[i]=S.ut[i]||['','',''])[j]=val}else return;update()});
 $('fAgent').onclick=e=>{const{pick,rm}=e.target.dataset;if(pick)document.querySelector(`[data-up="${pick}"]`).click();if(rm){S[rm]='';form();update()}};
@@ -110,14 +131,14 @@ $('fAgent').onchange=e=>{const k=e.target.dataset.up,file=k&&e.target.files[0];i
   if(k==='h'){c.width=c.height=96}else{const r=Math.min(1,96/W,96/H);c.width=Math.max(1,Math.round(W*r));c.height=Math.max(1,Math.round(H*r))}
   g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
   if(k==='h'){const m=Math.min(W,H);g.drawImage(im,(W-m)/2,(H-m)/2,m,m,0,0,96,96)}else g.drawImage(im,0,0,c.width,c.height);
-  S[k]=c.toDataURL('image/jpeg',.6);URL.revokeObjectURL(src);form();update();$('msg').textContent='Image added. Your link is now '+link().length.toLocaleString()+' characters. The QR code leaves uploaded images out.'};
+  S[k]=c.toDataURL('image/jpeg',.6);URL.revokeObjectURL(src);form();update().then(()=>$('msg').textContent='Image added. Your link is now '+LIVE.length.toLocaleString()+' characters. The QR code leaves uploaded images out.')};
  im.onerror=()=>{URL.revokeObjectURL(src);alert('That image could not be read. Try a JPG or PNG.')};im.src=src};
 $('presets').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
 $('presets').onclick=e=>{const p=PRE[e.target.dataset.p];if(p){S.c1=p[1];S.c2=p[2];form();update()}};
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.focus();a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
 function flash(b){const o=b.dataset.o||(b.dataset.o=b.textContent);b.textContent='Copied! ✓';clearTimeout(b._t);b._t=setTimeout(()=>b.textContent=o,2000)}
-$('copy').onclick=async e=>{if(!gate())return;const ok=await copyTxt(link());if(ok)flash(e.target);else $('link').select();$('msg').textContent=(ok?'Link copied.':'Press Ctrl+C or Cmd+C to copy.')+(location.protocol==='https:'?'':' Host this file on an https address before sending the link to clients.')};
-$('share').onclick=async e=>{if(!gate())return;const u=link();if(navigator.share){try{await navigator.share({title:(S.n||'My')+' | Client Hub',url:u});return}catch(x){if(x.name==='AbortError')return}}if(await copyTxt(u))flash(e.target)};
+$('copy').onclick=async e=>{if(!gate())return;const ok=await copyTxt(LIVE);if(ok)flash(e.target);else $('link').select();$('msg').textContent=(ok?'Link copied.':'Press Ctrl+C or Cmd+C to copy.')+(location.protocol==='https:'?'':' Host this file on an https address before sending the link to clients.')};
+$('share').onclick=async e=>{if(!gate())return;const u=LIVE;if(navigator.share){try{await navigator.share({title:(S.n||'My')+' | Client Hub',url:u});return}catch(x){if(x.name==='AbortError')return}}if(await copyTxt(u))flash(e.target)};
 document.addEventListener('click',e=>{if(e.target.id==='pol'){$('pmod').hidden=false;$('pcl').focus()}else if(e.target.id==='pcl'||e.target.id==='pmod')$('pmod').hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('pmod').hidden=true});
 const buy=(i,t)=>`<p class="nudge">${t} <a href="${PRODUCTS[i][2]}" target="_blank" rel="noopener noreferrer">${PRODUCTS[i][0]} ($${PRODUCTS[i][1]})</a></p>`;
 $('nudges').innerHTML=buy(1,'Your hub has seller calculators. Pair them with')+buy(2,'Keep clients moving through the roadmap with these transaction scripts:');
@@ -131,7 +152,8 @@ function icon(){const m=document.querySelector('meta[name=apple-mobile-web-app-t
 function listings(){const L=(Array.isArray(S.ls)?S.ls:[]).filter(l=>l&&l[0]);$('listings').innerHTML=L.length?'<div class="strip">'+L.map(l=>{const c=normUrl(l[3]),T=c?'a':'div';return`<${T} class="lc"${c?` href="${esc(c)}" target="_blank" rel="noopener noreferrer"`:''}><span class="bdg ${{'Under Contract':'a2','Just Sold':'a3'}[l[2]]||'a1'}">${esc(l[2]||'Active')}</span><b>${esc(l[0])}</b>${l[1]?`<span class="pr">${esc(fmtPrice(l[1]))}</span>`:''}${c?'<small class="vl">View Listing ↗</small>':''}</${T}>`}).join('')+'</div>':''}
 function utils(){const u=Array.isArray(S.ut)?S.ut:[];if(!u.some(x=>x&&nm(x[0])))return'';return'<h2 style="grid-column:1/-1;margin-top:8px">Local Utilities &amp; Services</h2>'+UT.map((r,i)=>{const[n0,p,w]=u[i]||[],n=nm(n0);return n?`<div class="card"><h3>${r}</h3><p>${esc(n)}</p><div class="row">${tel(p)?`<a class="btn pri" href="tel:${tel(p)}">Call</a>`:''}${web(w)?`<a class="btn sec" href="${esc(w)}" target="_blank" rel="noopener noreferrer">Website</a>`:''}</div></div>`:''}).join('')}
 function applyPf(){const p=S.pf;if(!p||typeof p!=='object')return;const n=x=>Math.max(0,Math.min(1e8,+x||0));if(p.p)[0,2,3].forEach(i=>V[i].price=n(p.p));if(p.s){V[4].sale=n(p.s);[0,1,2].forEach(i=>V[5]['p'+i]=n(p.s))}if(p.o)V[4].pay=V[5].pay=n(p.o)}
-$('pfg').onclick=async()=>{if(!gate())return;const n=id=>Math.max(0,parseFloat($(id).value.replace(/[^\d.]/g,''))||0),pf={};[['p','pfp'],['s','pfs'],['o','pfo']].forEach(([k,id])=>{if(n(id))pf[k]=n(id)});const u=link(true,Object.keys(pf).length?pf:null);$('pfl').value=u;try{await navigator.clipboard.writeText(u);$('msg').textContent='Custom link copied.'}catch(e){$('pfl').select()}};
+$('pfg').onclick=async()=>{if(!gate())return;const u=PFL;$('pfl').value=u;if(await copyTxt(u))$('msg').textContent='Custom link copied.';else $('pfl').select()};
+['pfp','pfs','pfo'].forEach(id=>$(id).addEventListener('input',refresh));
 /* validation */
 const MSG={name:'Enter a real name (at least 2 letters, no random characters).',vend:'Enter a real business or provider name, not a placeholder like "Yes", "N/A" or "Test".',addr:'Enter a real address or title, e.g. 123 Oak St, Austin, TX.',phone:'Enter a valid phone number with 10 to 15 digits, e.g. (555) 234-5678.',book:'Please enter a valid email address or full https:// booking link.',email:'Enter a valid email address, e.g. name@example.com.',url:'Please enter a valid website URL (e.g., https://example.com).',price:'Enter a number greater than $1,000, e.g. $525,000.',hex:'Enter a 6-character hex color, e.g. #0F172A.'};
 const KB5=['qwert','werty','ertyu','rtyui','tyuio','yuiop','asdfg','sdfgh','dfghj','fghjk','ghjkl','zxcvb','xcvbn','cvbnm'];
@@ -184,7 +206,7 @@ function qr(text){const E=[7,10,15,20,26,18,20,24,30,18,20,24,26,30,22,24,28,30,
  let i=0;for(let R=s-1;R>0;R-=2){if(R===6)R=5;for(let t=0;t<s;t++)for(let j=0;j<2;j++){const x=R-j,y=(R+1)&2?t:s-1-t;if(!F[y][x]&&i<out.length*8){m[y][x]=out[i>>>3]>>>(7-(i&7))&1;i++}}}
  let path='';for(let y=0;y<s;y++)for(let x=0;x<s;x++)if(m[y][x]^(!F[y][x]&&!((x+y)&1)))path+=`M${x+4} ${y+4}h1v1h-1z`;
  return`<svg viewBox="0 0 ${s+8} ${s+8}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`}
-$('mkFlyer').onclick=()=>{if(!gate())return;const code=qr(link(false));if(!code){$('msg').textContent='Your link is too long for a QR code. Shorten the URLs or vendor details.';return}
+$('mkFlyer').onclick=()=>{if(!gate())return;const code=qr(QRL);if(!code){$('msg').textContent='Your link is too long for a QR code. Shorten the URLs or vendor details.';return}
  $('flyer').innerHTML=`<div class="row"><button class="pri" data-act="print">Print / Save as PDF</button><button data-act="close">Close</button></div><div class="sheet">${logo()}${avatar()}<h2>${esc(S.n)}</h2><p>${esc(S.t)}, ${esc(S.b)}</p><h1>Scan to calculate your monthly payment on this home &amp; access the full buyer roadmap.</h1>${code}<p>${esc(S.p)}</p><small>Illustrative estimates for planning purposes only. Equal Housing Opportunity.</small></div>`;$('flyer').hidden=false};
 
 const SV=(()=>{try{return JSON.parse(sessionStorage.getItem('hubView'))||{}}catch(e){return{}}})(),saveV=()=>{try{sessionStorage.setItem('hubView',JSON.stringify(SV))}catch(e){}};
@@ -243,3 +265,4 @@ if(shared){hub();$('modes').remove();$('setup').remove();$('kits').remove();$('s
 
 document.addEventListener('error',e=>{const el=e.target;if(!el||el.tagName!=='IMG')return;if(el.classList.contains('logo'))el.remove();else if(el.closest('.av'))el.replaceWith(document.createTextNode(el.dataset.i||''))},true);
 document.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.act;if(a==='print')window.print();if(a==='close')$('flyer').hidden=true});
+})();
