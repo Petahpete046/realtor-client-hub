@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const web=u=>safeUrl(u);
 const tel=p=>String(p).replace(/[^\d+]/g,'');
-const AF=[['n','Name','Alex Morgan'],['t','Title','Realtor®'],['b','Brokerage','Harbor & Co. Realty'],['p','Call number','+15550100200'],['x','Text/SMS number','+15550100200'],['u','Booking URL or email','alex@example.com'],['h','Headshot image URL (https)',''],['l','Brokerage logo URL (optional)','']];
+const AF=[['n','Name','Alex Morgan'],['t','Title','Realtor®'],['b','Brokerage','Harbor & Co. Realty'],['p','Call number','+15550100200'],['x','Text/SMS number','+15550100200'],['e','Email address','alex@harborrealty.example'],['u','Booking link (optional)',''],['h','Headshot image URL (https)',''],['l','Brokerage logo URL (optional)','']];
 const ROLES=['Preferred Mortgage Lender','Home Inspector','Title / Closing Officer','Mover / Contractor'],UT=['Electric','Water','Internet','Trash / City Info'],g=(a,i,j)=>(Array.isArray(a)&&a[i]&&a[i][j])||'';
 const PRE=[['Classic Luxury','#0F172A','#C59B27'],['Keller Williams Style','#B40101','#1E293B'],['RE/MAX Style','#003DA5','#DC1C2E'],['Coldwell Banker Style','#012169','#0072CE'],['Century 21 Style','#252526','#BEAF87'],['Compass / Modern','#000000','#64748B'],['Reset to Default','#0F172A','#C59B27']];
 const fresh=()=>({...Object.fromEntries(AF.map(f=>[f[0],f[2]])),c1:'#0F172A',c2:'#C59B27',ls:[0,1,2].map(()=>['','','Active','']),ut:UT.map(()=>['','','']),st:'',v:ROLES.map((r,i)=>[['Your Lender','Your Inspector','Your Title Officer','Your Mover'][i],'',''])});
@@ -24,7 +24,8 @@ const safeTel=x=>{const t=str(x,30);return/^[\d\s()+.\-]*$/.test(t)?t:''};
 const safeImg=x=>safeUrl(x)||(typeof x==='string'&&x.length<150000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x)?x:'');
 const hx6=x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x);
 function clean(d,F){if(!d||typeof d!=='object'||Array.isArray(d))return F;const o={...F},has=k=>Object.prototype.hasOwnProperty.call(d,k),sub=(k,i)=>Array.isArray(d[k])&&Array.isArray(d[k][i])?d[k][i]:[];
- if(has('n'))o.n=str(d.n,80)||F.n;if(has('t'))o.t=str(d.t,80);if(has('b'))o.b=str(d.b,80);if(has('p'))o.p=safeTel(d.p);if(has('x'))o.x=safeTel(d.x);if(has('u'))o.u=safeMail(d.u)||safeUrl(d.u);if(has('h'))o.h=safeImg(d.h);if(has('l'))o.l=safeImg(d.l);
+ if(has('n'))o.n=str(d.n,80)||F.n;if(has('t'))o.t=str(d.t,80);if(has('b'))o.b=str(d.b,80);if(has('p'))o.p=safeTel(d.p);if(has('x'))o.x=safeTel(d.x);if(has('u'))o.u=safeUrl(d.u);if(has('e'))o.e=safeMail(d.e);
+ else if(Object.keys(d).length){o.e=safeMail(d.u);if(!has('u'))o.u=''} // older links had one combined fieldif(has('h'))o.h=safeImg(d.h);if(has('l'))o.l=safeImg(d.l);
  if(has('c1'))o.c1=hx6(d.c1)?d.c1:F.c1;if(has('c2'))o.c2=hx6(d.c2)?d.c2:F.c2;if(has('st'))o.st=/^[1-6]$/.test(String(d.st))?String(d.st):'';
  if(has('v'))o.v=ROLES.map((r,i)=>{const a=sub('v',i);return[nm(a[0]),safeTel(a[1]),safeMail(a[2])]});
  if(has('ls'))o.ls=[0,1,2].map(i=>{const a=sub('ls',i);return[str(a[0],120),str(a[1],30),['Active','Under Contract','Just Sold'].includes(a[2])?a[2]:'Active',safeUrl(a[3])]});
@@ -47,7 +48,7 @@ const uploaded=k=>String(S[k]).startsWith('data:');
 const pic=u=>safeImg(u);
 /* Store only what differs from the defaults. A blanked field stays as '' so the default does not come back. */
 function compact(o){const F=fresh(),out={},trim=r=>{let n=r.length;while(n&&!r[n-1])n--;return r.slice(0,n)};
- for(const[k,v]of Object.entries(o)){if(JSON.stringify(v)===JSON.stringify(F[k])||(v===''&&!F[k]))continue;out[k]=['v','ls','ut'].includes(k)?v.map(trim):v}return out}
+ for(const[k,v]of Object.entries(o)){if(k!=='e'&&(JSON.stringify(v)===JSON.stringify(F[k])||(v===''&&!F[k])))continue;out[k]=['v','ls','ut'].includes(k)?v.map(trim):v}return out}
 function parts(photos,pf){const o={...S,h:String(S.h||'').trim(),l:String(S.l||'').trim()},x=[];if(!(o.ls||[]).some(l=>l&&l[0]))delete o.ls;if(!(o.ut||[]).some(u=>u&&u[0]))delete o.ut;if(!o.st)delete o.st;if(pf)o.pf=pf;for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}
  return{base:location.href.split(/[?#]/)[0],o:compact(o),hash:x.length?'#'+x.join('&'):''}}
 const link=(photos=true,pf=null)=>{const p=parts(photos,pf);return p.base+'?d='+enc(p.o)+p.hash};
@@ -92,7 +93,7 @@ function calc(i){cur=i;const[name,sd,fields,fn]=C[i];
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),smsHref=(n,b)=>'sms:'+n+(IOS?'&':'?')+'body='+encodeURIComponent(b);
 const fmt=(n,f)=>f&&!/%/.test(f[1])?Math.round(n).toLocaleString('en-US'):String(n),FD=k=>C[cur][2].find(f=>f[0]===k);
 function result(){const[name,,fields,fn]=C[cur],r=fn(V[cur]),sh=r.some(x=>x[0]==='Net walk-away cash'&&x[2]===false);
- const body=`Hi ${S.n}, here is my ${name} estimate (illustrative only):\n`+fields.map(f=>f[1]+': '+fmt(V[cur][f[0]],f)).join('\n')+'\n\n'+r.map(x=>x[0]+': '+x[1]).join('\n'),em=safeMail(S.u);
+ const body=`Hi ${S.n}, here is my ${name} estimate (illustrative only):\n`+fields.map(f=>f[1]+': '+fmt(V[cur][f[0]],f)).join('\n')+'\n\n'+r.map(x=>x[0]+': '+x[1]).join('\n'),em=safeMail(S.e);
  $('calc').querySelector('.out').innerHTML=r.map(x=>`<div><span>${x[0]}</span><b class="${x[2]?'g':''}">${x[1]}</b></div>`).join('')+(sh?'<p class="alert" role="alert">Estimated shortfall: Seller may need to bring cash to closing or discuss a short sale.</p>':'');
  $('calc').querySelector('.lead').innerHTML=(tel(S.x)?`<a class="btn pri" href="${smsHref(tel(S.x),body)}">Text My Estimate to ${esc(S.n)}</a>`:'')+emailA('sec','Email My Estimate',em,'My '+name+' estimate',body)}
 function put(k,n,src){V[cur][k]=n;$('calc').querySelectorAll(`[data-k="${k}"]`).forEach(x=>{if(x!==src)x.value=x.type==='range'?n:fmt(n,FD(k))});result()}
@@ -108,14 +109,14 @@ $('t1').onchange=e=>{if(!e.target.dataset.x)return;done[e.target.dataset.x]=e.ta
 const TABS=['Calculators','Roadmap','Trusted Vendors','Knowledge','My Deal'];function tab(n){SV.t=n;saveV();TABS.forEach((t,i)=>$('t'+i).hidden=i!==n);if(n===1){const c=document.querySelector('#t1 .curc');if(c)c.scrollIntoView({block:'nearest'})}$('tabs').innerHTML=TABS.map((t,i)=>`<button class="${i===n?'on':''}" data-t="${i}">${t}</button>`).join('')}
 $('tabs').onclick=e=>{if(e.target.dataset.t)tab(+e.target.dataset.t)};
 function hub(){theme();road();dealRender();listings();result();document.title=S.n+' | Client Hub';icon();
- const book=safeUrl(S.u),bem=book?'':safeMail(S.u);
- $('head').innerHTML=logo()+avatar()+`<h1>${esc(S.n)}</h1><div>${esc(S.t)}</div><div>${esc(S.b)}</div><div class="row">${tel(S.p)?`<a class="btn sec" href="tel:${tel(S.p)}">Call</a>`:''}${tel(S.x)?`<a class="btn pri" style="border-color:var(--op)" href="sms:${tel(S.x)}">Text</a>`:''}${book?`<a class="btn sec" href="${esc(book)}" target="_blank" rel="noopener noreferrer">Book a Call / Email</a>`:bem?emailA('sec','Book a Call / Email',bem,'Booking request',`Hi ${S.n}, I'd like to schedule a call.`):''}</div>`;
+ const book=safeUrl(S.u),bem=safeMail(S.e);
+ $('head').innerHTML=logo()+avatar()+`<h1>${esc(S.n)}</h1><div>${esc(S.t)}</div><div>${esc(S.b)}</div><div class="row">${tel(S.p)?`<a class="btn sec" href="tel:${tel(S.p)}">Call</a>`:''}${tel(S.x)?`<a class="btn pri" style="border-color:var(--op)" href="sms:${tel(S.x)}">Text</a>`:''}${bem?emailA('sec','Email',bem,'Question for '+S.n,`Hi ${S.n},\n\n`):''}${book?`<a class="btn sec" href="${esc(book)}" target="_blank" rel="noopener noreferrer">Book a Call</a>`:''}</div>`;
  $('t2').innerHTML=ROLES.map((r,i)=>{const[n='',p='',m='']=S.v[i]||[];return`<div class="card"><h3>${r}</h3><p>${esc(nm(n))||'Ask your agent'}</p><div class="row">${tel(p)?`<a class="btn pri" href="tel:${tel(p)}">Call</a>`:''}${safeMail(m)?emailA('sec','Email',safeMail(m),'Question from a client of '+S.n,'Hello,\n\n'):''}</div></div>`}).join('')+utils();
  $('foot').innerHTML=`© ${new Date().getFullYear()} ${esc(S.b)}. Equal Housing Opportunity.<br>Information and estimates are for general planning only and are not legal, tax, lending or financial advice. Confirm all figures with licensed professionals.`+'<p><button type="button" class="lnk" id="pol">Terms of Use &amp; Privacy Policy</button></p>'}
 
 /* setup */
 function form(){extra();
- $('fAgent').innerHTML=AF.map(([k,l])=>{const img=k==='h'||k==='l',up=img&&uploaded(k);return`<div><label>${l}<input data-a="${k}" value="${up?'':esc(S[k])}" ${up?'placeholder="Using uploaded image"':''}></label>${img?`<small data-badge="${k}" role="status"></small><input type="file" accept="image/*" data-up="${k}" hidden><button type="button" data-pick="${k}">${k==='h'?'Upload Photo':'Upload Logo'}</button> <button type="button" data-rm="${k}">Remove</button>`:''}</div>`}).join('');
+ $('fAgent').innerHTML=AF.map(([k,l])=>{const img=k==='h'||k==='l',up=img&&uploaded(k);return`<div><label>${l}<input data-a="${k}" value="${up?'':esc(S[k])}" ${up?'placeholder="Using uploaded image"':k==='u'?'placeholder="https://calendly.com/..."':''}></label>${img?`<small data-badge="${k}" role="status"></small><input type="file" accept="image/*" data-up="${k}" hidden><button type="button" data-pick="${k}">${k==='h'?'Upload Photo':'Upload Logo'}</button> <button type="button" data-rm="${k}">Remove</button>`:''}</div>`}).join('');
  $('fVend').innerHTML=ROLES.map((r,i)=>`<div><h3>${r}</h3>${['Name / company','Phone','Email'].map((l,j)=>`<label>${l}<input data-v="${i}-${j}" placeholder="${['Jane Smith, First Home Lending','(555) 234-5678','name@example.com'][j]}" value="${esc(S.v[i]?.[j])}"></label>`).join('')}</div>`).join('');
  $('colors').innerHTML=[['c1','Primary'],['c2','Secondary']].map(([k,l])=>`<label>${l}<div class="row"><input type="color" data-a="${k}" value="${esc(S[k])}"><input data-a="${k}" value="${esc(S[k])}" maxlength="7" style="width:110px" aria-label="${l} hex"></div></label>`).join('')}
 function status(k){const el=document.querySelector(`[data-badge="${k}"]`),u=String(S[k]||'').trim();if(!el)return;
@@ -164,7 +165,7 @@ const emailOk=t=>/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(t);
 const urlOk=(t,strict)=>{t=t.trim();if(!t||(strict&&!/^https:\/\//i.test(t)))return false;if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(t))t='https://'+t;try{const u=new URL(t);if(u.protocol!=='https:')return false;const p=u.hostname.split('.');return p.length>=2&&p.every(x=>/^[a-z0-9-]+$/i.test(x)&&x[0]!=='-'&&x.slice(-1)!=='-')&&/^([a-z]{2,}|xn--[a-z0-9-]+)$/i.test(p[p.length-1])}catch(e){return false}};
 const priceBad=t=>{const m=t.replace(/[$,\s]/g,'');return !/^\d+(\.\d+)?$/.test(m)||+m<=1000};
 function rule(el){const d=el.dataset,j=x=>+String(x).split('-')[1];
- if(d.a){if(el.type==='color')return null;return({n:['name',1],t:['name',1],b:['name',0],p:['phone',0],x:['phone',0],u:['book',0],h:['url',0],l:['url',0],c1:['hex',1],c2:['hex',1]})[d.a]||null}
+ if(d.a){if(el.type==='color')return null;return({n:['name',1],t:['name',1],b:['name',0],p:['phone',0],x:['phone',0],e:['email',0],u:['url',0],h:['url',0],l:['url',0],c1:['hex',1],c2:['hex',1]})[d.a]||null}
  if(d.v)return[['name',0],['phone',0],['email',0]][j(d.v)];
  if(d.l)return[['addr',0],['price',0],null,['url',0]][j(d.l)];
  if(d.u)return[['name',0],['phone',0],['url',0]][j(d.u)];
@@ -244,7 +245,7 @@ const R3=['Love It','Maybe','Pass'],RT=['Safety / Major','Cosmetic'],RP=['Ask fo
 const dkey=()=>'hubDeal:'+location.pathname+':'+(String(S.n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'hub');
 function loadDeal(){try{const d=JSON.parse(localStorage.getItem(dkey())||'{}')||{},a=x=>Array.isArray(x)?x.slice(0,30):[];deal={tours:a(d.tours).map(t=>({a:str(t&&t.a,120),r:R3.includes(t&&t.r)?t.r:'Maybe',n:str(t&&t.n,300)})).filter(t=>t.a),rep:a(d.rep).map(t=>({i:str(t&&t.i,120),t:RT.includes(t&&t.t)?t.t:RT[0],p:RP.includes(t&&t.p)?t.p:RP[0]})).filter(t=>t.i),safe:d.safe&&typeof d.safe==='object'?d.safe:{}}}catch(e){deal={tours:[],rep:[],safe:{}}}}
 const saveDeal=()=>{try{localStorage.setItem(dkey(),JSON.stringify(deal))}catch(e){}};
-function dsend(body,label,subj){const em=safeMail(S.u);return(tel(S.x)?`<a class="btn pri" href="${smsHref(tel(S.x),body)}">${label} ${esc(S.n)}</a>`:'')+emailA('sec','Email '+esc(S.n),em,subj,body)}
+function dsend(body,label,subj){const em=safeMail(S.e);return(tel(S.x)?`<a class="btn pri" href="${smsHref(tel(S.x),body)}">${label} ${esc(S.n)}</a>`:'')+emailA('sec','Email '+esc(S.n),em,subj,body)}
 function dealRender(){loadDeal();$('t4').innerHTML=`<div class="card"><h2>Home Tour Scorecard</h2><div class="grid"><label>Property address<input id="ta" maxlength="120" placeholder="123 Oak St, Austin, TX"></label><label>Notes<input id="tn" maxlength="300" placeholder="Big yard, small kitchen"></label></div><div class="row">${R3.map(r=>`<button type="button" data-tr="${r}" class="${r===curR?'on':''}">${r}</button>`).join('')}<button type="button" class="sec" id="tadd">Add property</button></div><small class="err" id="terr"></small><div id="tl"></div><div class="row" id="tsend"></div></div>
 <div class="card"><h2>Inspection &amp; Repair Request Builder</h2><div class="grid"><label>Issue / Room<input id="ri" maxlength="120" placeholder="Roof leak in upstairs bathroom"></label><label>Type<select id="rt">${RT.map(o=>`<option>${o}</option>`).join('')}</select></label><label>Preference<select id="rp">${RP.map(o=>`<option>${o}</option>`).join('')}</select></label></div><div class="row"><button type="button" class="sec" id="radd">Add item</button></div><small class="err" id="rerr"></small><div id="rl"></div><div class="row" id="rsend"></div></div>
 <div class="card"><h2>Underwriting &amp; Wire-Fraud Safety Check</h2>${SAFE.map((s,i)=>`<label class="chk"><input type="checkbox" data-sf="${i}"><span>${s}</span></label>`).join('')}</div>`;dealLists()}
