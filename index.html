@@ -68,6 +68,7 @@ footer{text-align:center;font-size:12px;padding:16px;color:#64748B}
 .cdh{background:var(--p);color:var(--op);border-bottom:4px solid var(--s);border-radius:8px;padding:14px;text-align:center}.cdh strong{display:inline-block;background:var(--s);color:var(--os);border-radius:99px;padding:6px 16px;font-size:20px}
 .cd input{min-width:0}.cd button{width:100%;margin-top:8px}progress{display:block;width:100%;height:10px;accent-color:var(--p);margin:6px 0}textarea{font:inherit;width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px}
 .warnc{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:14px;margin:12px 0;font-size:14px}.warnc ul{margin:0;padding-left:20px}
+.sum{margin:0;overflow-wrap:anywhere}.sum b{color:#0F172A}.tl{list-style:none;margin:8px 0;padding:0}.tl li{border-left:3px solid var(--s);padding:4px 12px;margin:0 0 8px}
 </style></head><body>
 <div class="wrap">
 <nav class="row" id="modes"><button id="mS">Agent Setup</button><button id="mC">Live Client Preview</button><button id="mK">Agent Pro Kits</button></nav>
@@ -76,7 +77,8 @@ footer{text-align:center;font-size:12px;padding:16px;color:#64748B}
  <div>
   <div class="card"><h2>Your public details</h2><small>These appear in your client link, so enter only information you'd print on a business card.</small><div id="fAgent" class="grid"></div><p id="warn" class="nudge" role="alert" hidden></p></div>
   <div class="card"><h2>Brand colors</h2><div id="colors" class="grid"></div><div class="row" id="presets"></div></div>
-  <div class="card"><h2>Preferred vendors</h2><div id="fVend" class="grid"></div></div><div class="card"><h2>Optional extras</h2><small>Deal stage, featured listings and local utilities. Leave blank to hide them.</small><div id="fExtra"></div></div>
+  <div class="card"><h2>Client deal</h2><small>Only you set these. They travel inside this client's link, readable by anyone who has it.</small><div id="fDeal"></div></div>
+  <div class="card"><h2>Preferred vendors</h2><div id="fVend" class="grid"></div></div><div class="card"><h2>Optional extras</h2><small>Featured listings, local utilities and PDFs. Leave blank to hide them.</small><div id="fExtra"></div></div>
   <div class="card"><h2>Share your hub</h2><div class="row"><button class="pri" id="copy">Copy My Live Client Link</button><button class="pri" id="share">Share Link</button><button class="sec" id="mkFlyer">Open House QR Flyer</button></div><input id="link" readonly aria-label="Client link"><small id="msg"></small><details><summary>Pre-filled calculator link (optional)</summary><div class="grid"><label>Buyer target home price<input id="pfp" inputmode="decimal"></label><label>Seller expected price<input id="pfs" inputmode="decimal"></label><label>Seller mortgage payoff<input id="pfo" inputmode="decimal"></label></div><button class="sec" id="pfg" type="button">Generate and copy custom link</button><input id="pfl" readonly aria-label="Custom link"></details></div>
   
  </div>
