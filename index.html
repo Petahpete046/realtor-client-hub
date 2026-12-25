@@ -77,11 +77,33 @@ footer{text-align:center;font-size:12px;padding:16px;color:#64748B}
 .cd input{min-width:0}.cd button{width:100%;margin-top:8px}progress{display:block;width:100%;height:10px;accent-color:var(--p);margin:6px 0}textarea{font:inherit;width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px}
 .warnc{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:14px;margin:12px 0;font-size:14px}.warnc ul{margin:0;padding-left:20px}
 .sum{margin:0;overflow-wrap:anywhere}.sum b{color:#0F172A}.tl{list-style:none;margin:8px 0;padding:0}.tl li{border-left:3px solid var(--s);padding:4px 12px;margin:0 0 8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid #E2E8F0;border-bottom:3px solid #B40101;border-radius:10px;padding:10px 12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#1E293B;min-width:0}.brand img{width:32px;height:32px}
+#burger{flex:none;width:44px;height:44px;padding:11px;display:flex;flex-direction:column;justify-content:space-between}#burger span{height:3px;background:#1E293B;border-radius:2px}
+#veil{position:fixed;inset:0;background:rgba(30,41,59,.55);z-index:15}#drawer{position:fixed;top:0;right:0;bottom:0;width:min(300px,85vw);background:#1E293B;z-index:16;padding:calc(16px + env(safe-area-inset-top,0px)) 14px 16px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+#drawer button{text-align:left;padding:13px 14px;background:none;color:#fff;border-color:#475569}#drawer button.on{background:#B40101;border-color:#B40101}#drawer .x{align-self:flex-end}
+#home{color:#1E293B}#home section{margin:36px 0}.hero{text-align:center;padding:28px 0 0}.hero h1{font-size:clamp(30px,6vw,52px);max-width:17em;margin:14px auto}.hero p{max-width:40em;margin:auto}
+.trust{display:inline-block;border:1px solid #B40101;color:#B40101;border-radius:99px;padding:5px 14px;font-size:13px;font-weight:600}
+.cta{justify-content:center;margin:20px 0}#home .red{background:#B40101;border-color:#B40101;color:#fff}#home .line{border:2px solid #1E293B;color:#1E293B}
+.proof{display:grid;grid-template-columns:repeat(3,1fr);background:#1E293B;color:#fff;border-radius:10px;padding:14px 6px;gap:6px}.proof b{display:block;font:500 clamp(17px,3.5vw,26px) "Iowan Old Style",Palatino,Georgia,serif}.proof span{font-size:12px}
+#home h2{font-size:28px;text-align:center}#home .card{margin:0}.why .card{border-top:4px solid #B40101}.inside .card{border-left:4px solid #1E293B}
+.stack{display:grid;gap:10px}.stack button{width:100%;padding:15px;font-weight:700}
+.hfoot{background:#1E293B;color:#fff;border-radius:10px;padding:22px;text-align:center}
 </style></head><body>
 <div class="wrap">
-<nav class="row" id="modes"><button id="mS">Agent Setup</button><button id="mC">Live Client Preview</button><button id="mK">Agent Pro Kits</button></nav>
+<div id="modes"><div class="top"><div class="brand"><img src="/favicon.png" alt="">Alex | Realtor Client Hub</div><button id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button></div>
+<div id="veil" hidden></div><nav id="drawer" aria-label="Main menu" hidden><button class="x" type="button" aria-label="Close menu">✕</button><button id="mH" type="button">Home</button><button id="mS" type="button">Agent Setup</button><button id="mC" type="button">Live Client Preview</button><button id="mK" type="button">Agent Pro Kits</button></nav></div>
+<main id="home" hidden>
+<section class="hero"><span class="trust">Built for US Real Estate Agents • No Client Login Required</span><h1>Everything Your Buyers &amp; Sellers Need, All in One Branded Link.</h1>
+<p>Stop losing clients in scattered emails, PDFs, and clunky portals. Give every buyer and seller a sleek, mobile-ready Client Hub branded with your name, brokerage, and contact info—ready to share in under 60 seconds.</p>
+<div class="row cta"><button type="button" class="red" data-go="setup">Customize Your Hub</button><button type="button" class="line" data-go="preview">Try Live Client Preview</button></div>
+<div class="proof"><div><b>10 Guides</b><span>Buyer &amp; Seller Education</span></div><div><b>Zero Logins</b><span>1-Tap Mobile Access</span></div><div><b>60-Second Setup</b><span>Instant Shareable Link</span></div></div></section>
+<section><h2>Why Realtors Switch to Client Hub</h2><div class="grid why"><div class="card"><h3>Look Like a Top-Producing Team</h3><p>Every calculator, checklist, and guide carries your name, title, brokerage, and direct call/text buttons.</p></div><div class="card"><h3>Keep Clients Engaged Between Showings</h3><p>Buyers can estimate monthly mortgage payments, check closing steps and save tour notes right from their phone.</p></div><div class="card"><h3>Zero Friction for Clients</h3><p>Unlike traditional CRMs that force clients to create passwords they forget, your hub opens instantly from a text or social bio link.</p></div></div></section>
+<section><h2>Everything Inside Your Client Hub</h2><div class="grid inside"><div class="card"><h3>Interactive Mortgage &amp; Payment Calculators</h3><p>Real-time monthly payment, down payment and closing cost estimates during open houses.</p></div><div class="card"><h3>Step-by-Step Buyer &amp; Seller Roadmaps</h3><p>Visual milestones from pre-approval and home inspections to closing day.</p></div><div class="card"><h3>Trusted Vendor Directory</h3><p>Showcase preferred local lenders, inspectors, contractors and title officers with one-tap contact buttons.</p></div><div class="card"><h3>Built-In Knowledge Hub &amp; Tour Notes</h3><p>10 ready-to-read real estate guides plus a dedicated space for clients to track active deal details.</p></div></div></section>
+<section class="stack"><button type="button" class="red" data-go="setup">Customize Your Agent Details</button><button type="button" class="line" data-go="preview">Explore Live Client Experience</button><button type="button" class="line" data-go="kits">Unlock Agent Pro Kits</button></section>
+<footer class="hfoot"><strong>Alex | Realtor Client Hub</strong><div>One branded link for US real estate professionals and their clients.</div></footer></main>
 <div id="clientSlot"></div><section id="kits" hidden><div id="nudges"></div><div id="vault"></div></section><div id="stick" hidden><button class="pri" id="goPrev">Open Live Client Preview</button></div>
-<div id="setup">
+<div id="setup" hidden>
  <div>
   <div class="card"><h2>Your public details</h2><small>These appear in your client link, so enter only information you'd print on a business card.</small><div id="fAgent" class="grid"></div><p id="warn" class="nudge" role="alert" hidden></p></div>
   <div class="card"><h2>Brand colors</h2><div id="colors" class="grid"></div><div class="row" id="presets"></div></div>
