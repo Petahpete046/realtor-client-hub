@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const web=u=>safeUrl(u);
 const tel=p=>String(p).replace(/[^\d+]/g,'');
-const AF=[['n','Name','Alex Morgan'],['t','Title','Realtor®'],['b','Brokerage','Harbor & Co. Realty'],['p','Call number','+15550100200'],['x','Text/SMS number','+15550100200'],['e','Email address','alex@harborrealty.example'],['u','Booking link (optional)',''],['h','Headshot image URL (https)',''],['l','Brokerage logo URL (optional)','']];
+const AF=[['n','Name','Alex'],['t','Title','Realtor®'],['b','Brokerage','Harbor & Co. Realty'],['p','Call number','+15550100200'],['x','Text/SMS number','+15550100200'],['e','Email address','alex@harborrealty.example'],['u','Booking link (optional)',''],['h','Headshot image URL (https)',''],['l','Brokerage logo URL (optional)','']];
 const ROLES=['Preferred Mortgage Lender','Home Inspector','Title / Closing Officer','Mover / Contractor'],UT=['Electric','Water','Internet','Trash / City Info'],g=(a,i,j)=>(Array.isArray(a)&&a[i]&&a[i][j])||'';
 const PRE=[['Classic Luxury','#0F172A','#C59B27'],['Keller Williams Style','#B40101','#1E293B'],['RE/MAX Style','#003DA5','#DC1C2E'],['Coldwell Banker Style','#012169','#0072CE'],['Century 21 Style','#252526','#BEAF87'],['Compass / Modern','#000000','#64748B'],['Reset to Default','#0F172A','#C59B27']];
 const fresh=()=>({...Object.fromEntries(AF.map(f=>[f[0],f[2]])),c1:'#0F172A',c2:'#C59B27',ls:[0,1,2].map(()=>['','','Active','']),ut:UT.map(()=>['','','']),st:'',pd:[0,1,2].map(()=>['','']),v:ROLES.map((r,i)=>[['Your Lender','Your Inspector','Your Title Officer','Your Mover'][i],'',''])});
@@ -79,7 +79,7 @@ function on(c){const l=[1,3,5].map(i=>{const v=parseInt(c.substr(i,2),16)/255;re
 function theme(){const r=document.documentElement.style,a=hex(S.c1)?S.c1:'#0F172A',b=hex(S.c2)?S.c2:'#C59B27';r.setProperty('--p',a);r.setProperty('--s',b);r.setProperty('--op',on(a));r.setProperty('--os',on(b));r.setProperty('--st',ink(b))}
 function ink(c){let v=[1,3,5].map(i=>parseInt(c.substr(i,2),16)),h;const lum=()=>v.reduce((t,x,i)=>{x/=255;return t+[.2126,.7152,.0722][i]*(x<=.03928?x/12.92:((x+.055)/1.055)**2.4)},0);
  while(1.05/(lum()+.05)<4.5)v=v.map(x=>Math.floor(x*.92));return'#'+v.map(x=>x.toString(16).padStart(2,'0')).join('')}
-const avatar=()=>{const i=esc(S.n.trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase());return`<div class="av">${pic(S.h)?`<img src="${esc(S.h)}" alt="${esc(S.n)}" data-i="${i}">`:i}</div>`};
+const avatar=()=>{const i=esc(S.n.trim().split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase());return`<div class="av">${pic(S.h)?`<img src="${esc(S.h)}" alt="${esc(S.n)}" data-i="${i}">`:`<img src="/avatar.png" alt="" data-i="${i}">`}</div>`};
 
 /* calculators */
 const money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
@@ -137,7 +137,7 @@ let curTab=0;
 function bar(){const has=pdfList().length>0;if(curTab===5&&!has){curTab=0;TABS.forEach((t,i)=>$('t'+i).hidden=i!==0)}$('tabs').innerHTML=TABS.map((t,i)=>i===5&&!has?'':`<button class="${i===curTab?'on':''}" data-t="${i}">${t}</button>`).join('')}
 function tab(n){if(n===5&&!pdfList().length)n=0;curTab=SV.t=n;saveV();TABS.forEach((t,i)=>$('t'+i).hidden=i!==n);if(n===1){const c=document.querySelector('#t1 .curc');if(c)c.scrollIntoView({block:'nearest'})}bar()}
 $('tabs').onclick=e=>{if(e.target.dataset.t)tab(+e.target.dataset.t)};
-function hub(){theme();refBuild();pdfRender();bar();road();dealRender();listings();result();document.title=S.n+' | Client Hub';icon();
+function hub(){theme();refBuild();pdfRender();bar();road();dealRender();listings();result();document.title=S.n+' | Realtor Client Hub';icon();
  const book=safeUrl(S.u),bem=safeMail(S.e);
  $('head').innerHTML=logo()+avatar()+`<h1>${esc(S.n)}</h1><div>${esc(S.t)}</div><div>${esc(S.b)}</div><div class="row">${tel(S.p)?`<a class="btn sec" href="tel:${tel(S.p)}">Call</a>`:''}${tel(S.x)?`<a class="btn sec" href="sms:${tel(S.x)}">Text</a>`:''}${bem?emailA('sec','Email',bem,'Question for '+S.n,`Hi ${S.n},\n\n`):''}${book?`<a class="btn sec" href="${esc(book)}" target="_blank" rel="noopener noreferrer">Book a Call</a>`:''}</div>`;
  $('t2').innerHTML=ROLES.map((r,i)=>{const[n='',p='',m='']=S.v[i]||[];return`<div class="card"><h3>${r}</h3><p>${esc(nm(n))||'Ask your agent'}</p><div class="row">${tel(p)?`<a class="btn pri" href="tel:${tel(p)}">Call</a>`:''}${safeMail(m)?emailA('sec','Email',safeMail(m),'Question from a client of '+S.n,'Hello,\n\n'):''}</div></div>`}).join('')+utils();
