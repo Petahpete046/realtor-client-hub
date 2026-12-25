@@ -245,8 +245,13 @@ $('mkFlyer').onclick=()=>{if(!gate())return;const code=qr(QRL);if(!code){$('msg'
  $('flyer').innerHTML=`<div class="row"><button class="pri" data-act="print">Print / Save as PDF</button><button data-act="close">Close</button></div><div class="sheet">${logo()}${avatar()}<h2>${esc(S.n)}</h2><p>${esc(S.t)}, ${esc(S.b)}</p><h1>Scan to calculate your monthly payment on this home &amp; access the full buyer roadmap.</h1>${code}<p>${esc(S.p)}</p><small>Illustrative estimates for planning purposes only. Equal Housing Opportunity.</small></div>`;$('flyer').hidden=false};
 
 const SV=(()=>{try{return JSON.parse(sessionStorage.getItem('hubView'))||{}}catch(e){return{}}})(),saveV=()=>{try{sessionStorage.setItem('hubView',JSON.stringify(SV))}catch(e){}};
-function mode(m){SV.m=m;saveV();$('setup').hidden=m!=='setup';$('kits').hidden=m!=='kits';$('clientSlot').hidden=m!=='preview';$('stick').hidden=m!=='setup';$(m==='setup'?'phone':'clientSlot').append($('hub'));[['mS','setup'],['mC','preview'],['mK','kits']].forEach(([i,k])=>$(i).className=m===k?'on':'');scrollTo(0,0)}
-$('mS').onclick=()=>mode('setup');$('mC').onclick=()=>mode('preview');$('mK').onclick=()=>mode('kits');$('goPrev').onclick=()=>mode('preview');
+function mode(m){SV.m=m;saveV();$('home').hidden=m!=='home';$('setup').hidden=m!=='setup';$('kits').hidden=m!=='kits';$('clientSlot').hidden=m!=='preview';$('stick').hidden=m!=='setup';$(m==='setup'?'phone':'clientSlot').append($('hub'));[['mH','home'],['mS','setup'],['mC','preview'],['mK','kits']].forEach(([i,k])=>$(i).className=m===k?'on':'');scrollTo(0,0)}
+const menu=o=>{$('drawer').hidden=$('veil').hidden=!o;$('burger').setAttribute('aria-expanded',o)};
+const go=m=>{mode(m);menu(false);window.scrollTo(0,0)};
+$('burger').onclick=()=>{menu(true);$('mH').focus()};$('veil').onclick=$('drawer').querySelector('.x').onclick=()=>menu(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('drawer')&&!$('drawer').hidden){menu(false);$('burger').focus()}});
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$('mH').onclick=()=>go('home');$('mS').onclick=()=>go('setup');$('mC').onclick=()=>go('preview');$('mK').onclick=()=>go('kits');$('goPrev').onclick=()=>go('preview');
 
 const KB=[
 ['b',`Pre-Approval vs. Pre-Qualification: What’s the Difference?`,`A pre-qualification is only a rough estimate based on numbers you tell a lender over the phone, whereas a formal pre-approval means a lender has verified your income, credit, and assets. In a competitive market, sellers treat a verified pre-approval letter as proof you can actually close. Getting fully pre-approved before touring homes locks in your true budget and puts your offer at the front of the line.`,`Ask your lender for a "fully underwritten pre-approval" if possible—it makes your offer almost as strong as cash.`],
@@ -331,7 +336,7 @@ $('t4').addEventListener('click',e=>{const d=e.target.dataset,id=e.target.id;
  else if(d.del){const[k,i]=d.del.split('-');if(k==='tours'||k==='rep'){deal[k].splice(+i,1);saveDeal();dealLists()}}});
 $('t4').addEventListener('change',e=>{const k=e.target.dataset.sf;if(k!=null){deal.safe[k]=e.target.checked;saveDeal()}});
 applyPf();calc(S.pf&&S.pf.s&&!S.pf.p?4:0);tab(SV.t>=0&&SV.t<6?SV.t:0);
-if(shared){hub();$('modes').remove();$('setup').remove();$('kits').remove();$('stick').remove();$('clientSlot').append($('hub'))}else{form();update();const vw=Q.get('view');mode(vw==='client'?'preview':vw==='setup'?'setup':['setup','preview','kits'].includes(SV.m)?SV.m:'setup')}
+if(shared){hub();$('modes').remove();$('setup').remove();$('kits').remove();$('stick').remove();$('home').remove();$('clientSlot').append($('hub'))}else{form();update();const vw=Q.get('view');mode(vw==='client'?'preview':vw==='setup'||vw==='kits'?vw:'home')}
 
 document.addEventListener('error',e=>{const el=e.target;if(!el||el.tagName!=='IMG')return;if(el.classList.contains('logo'))el.remove();else if(el.closest('.av'))el.replaceWith(document.createTextNode(el.dataset.i||''))},true);
 document.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.act;if(a==='print')window.print();if(a==='close')$('flyer').hidden=true});
