@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://realtor-client-hub.vercel.app/sitemap.xml
