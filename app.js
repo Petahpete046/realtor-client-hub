@@ -31,7 +31,7 @@ function clean(d,F){if(!d||typeof d!=='object'||Array.isArray(d))return F;const 
  else if(Object.keys(d).length){o.e=safeMail(d.u);if(!has('u'))o.u=''}
  if(has('h'))o.h=safeImg(d.h);if(has('l'))o.l=safeImg(d.l);
  if(has('c1'))o.c1=hx6(d.c1)?d.c1:F.c1;if(has('c2'))o.c2=hx6(d.c2)?d.c2:F.c2;if(has('st'))o.st=/^[1-6]$/.test(String(d.st))?String(d.st):'';
- if(Array.isArray(d.of))o.of=[0,1,2].map(i=>OFL.map((f,j)=>str(Array.isArray(d.of[i])?d.of[i][j]:'',60)));if(d.sv===2)o.sv=2;if(has('nx'))o.nx=str(d.nx,120);if(Array.isArray(d.up))o.up=d.up.slice(0,10).map(u=>Array.isArray(u)?[isDay(u[0])?u[0]:'',str(u[1],60),str(u[2],160)]:['','','']).filter(u=>u[0]&&u[1]);if(has('cn'))o.cn=str(d.cn,80);if(has('ct'))o.ct=d.ct==='s'?'s':'b';if(has('tl'))o.tl=str(d.tl,60);if(has('wm'))o.wm=str(String(d.wm).replace(/\s+/g,' '),400);if(has('pa'))o.pa=str(d.pa,120);if(has('pp'))o.pp=str(d.pp,20);
+ if(Array.isArray(d.of))o.of=[0,1,2].map(i=>OFL.map((f,j)=>str(Array.isArray(d.of[i])?d.of[i][j]:'',60)));if(d.sv===2)o.sv=2;if(has('id'))o.id=str(d.id,12);if(has('nx'))o.nx=str(d.nx,120);if(Array.isArray(d.up))o.up=d.up.slice(0,10).map(u=>Array.isArray(u)?[isDay(u[0])?u[0]:'',str(u[1],60),str(u[2],160)]:['','','']).filter(u=>u[0]&&u[1]);if(has('cn'))o.cn=str(d.cn,80);if(has('ct'))o.ct=d.ct==='s'?'s':'b';if(has('tl'))o.tl=str(d.tl,60);if(has('wm'))o.wm=str(String(d.wm).replace(/\s+/g,' '),400);if(has('pa'))o.pa=str(d.pa,120);if(has('pp'))o.pp=str(d.pp,20);
  if(has('v'))o.v=ROLES.map((r,i)=>{const a=sub('v',i);return[nm(a[0]),safeTel(a[1]),safeMail(a[2])]});
  if(has('ls'))o.ls=[0,1,2].map(i=>{const a=sub('ls',i);return[str(a[0],120),str(a[1],30),['Active','Under Contract','Just Sold'].includes(a[2])?a[2]:'Active',safeUrl(a[3])]});
  if(has('pd'))o.pd=[0,1,2].map(i=>{const a=sub('pd',i);return[str(a[0],80),safeUrl(a[1])]});
@@ -42,6 +42,7 @@ function clean(d,F){if(!d||typeof d!=='object'||Array.isArray(d))return F;const 
  if(d.pf&&typeof d.pf==='object'){const n=x=>typeof x==='number'&&isFinite(x)&&x>0&&x<=1e8?x:0;o.pf={p:n(d.pf.p),s:n(d.pf.s),o:n(d.pf.o)}}
  return o}
 let S=fresh(),shared=false,viewRole=null;
+const slug=()=>[S.n,S.cn,S.pa,seller()?'s':'b',S.id].map(x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')).join(':');
 const locked=()=>shared&&!!(S.ct||S.cn||S.pa||S.pp||S.tl||S.wm||(S.up||[]).length);
 const seller=()=>(locked()?S.ct:viewRole??S.ct)==='s';
 /* ?z= is deflate-compressed; ?d= (plain base64) links keep working */
@@ -62,7 +63,7 @@ function compact(o){const F=fresh(),out={},trim=r=>{let n=r.length;while(n&&!r[n
  for(const[k,v]of Object.entries(o)){if(k!=='e'&&(JSON.stringify(v)===JSON.stringify(F[k])||(v===''&&!F[k])))continue;out[k]=['v','ls','ut'].includes(k)?v.map(trim):v}return out}
 function parts(photos,pf){const o={...S,h:String(S.h||'').trim(),l:String(S.l||'').trim()},x=[];if(!(o.ls||[]).some(l=>l&&l[0]))delete o.ls;if(!(o.ut||[]).some(u=>u&&u[0]))delete o.ut;if(!o.st)delete o.st;if(!(o.up||[]).length)delete o.up;if(o.ct!=='s'||!(o.of||[]).some(r=>r&&r.some(Boolean)))delete o.of;if(!(o.kd||[]).some(Boolean))delete o.kd;if(!(o.ck||[]).length)delete o.ck;if(!(o.cl||[]).length)delete o.cl;
  /* photos=false is the open house QR flyer: never print client dates on it */
- if(!photos){delete o.kd;delete o.ck;delete o.cl;delete o.up;delete o.nx;delete o.of;delete o.cn;delete o.ct;delete o.tl;delete o.wm;delete o.pa;delete o.pp}const pd=pdfList();if(pd.length)o.pd=pd;else delete o.pd;if(pf)o.pf=pf;for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}
+ if(!photos){delete o.kd;delete o.ck;delete o.cl;delete o.id;delete o.up;delete o.nx;delete o.of;delete o.cn;delete o.ct;delete o.tl;delete o.wm;delete o.pa;delete o.pp}const pd=pdfList();if(pd.length)o.pd=pd;else delete o.pd;if(pf)o.pf=pf;for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}
  return{base:location.href.split(/[?#]/)[0],o:compact(o),hash:x.length?'#'+x.join('&'):''}}
 const link=(photos=true,pf=null)=>{const p=parts(photos,pf);return p.base+'?d='+enc(p.o)+p.hash};
 async function zlink(photos=true,pf=null){const p=parts(photos,pf),plain=p.base+'?d='+enc(p.o)+p.hash;
@@ -144,17 +145,17 @@ const STAGES=[['Pre-Approval','Gather income documents for your lender|Get a pre
 /* Referral share: agent branding only. Deal stage (st) and pre-filled prices (pf) are removed;
    My Deal notes live in localStorage and are never part of any link */
 let REF='',refSeq=0;
-function refBuild(){const keep={...S};S.st='';for(const k of['pf','kd','ck','cl','up','nx','of','cn','ct','tl','wm','pa','pp'])delete S[k];
+function refBuild(){const keep={...S};S.st='';for(const k of['pf','kd','ck','cl','id','up','nx','of','cn','ct','tl','wm','pa','pp'])delete S[k];
  const p=parts(true,null),later=zlink(); /* both copy S before their first await */
  Object.assign(S,keep);
  REF=p.base+'?d='+enc(p.o)+p.hash;const n=++refSeq;later.then(u=>{if(n===refSeq)REF=u})}
-const refCard=()=>`<div class="refer"><h3>Know someone thinking about buying or selling?</h3><p>Send them ${esc(S.n)}'s interactive homebuying hub so they can run numbers and explore their timeline.</p><button type="button" class="sec" data-ref aria-live="polite">Share ${esc(S.n)}'s Hub</button></div>`;
+const refCard=()=>`<div class="refer"><h3>Know someone thinking about buying or selling?</h3><p>Send them ${esc(S.n)}'s interactive real estate hub so they can run numbers and explore their timeline.</p><button type="button" class="sec" data-ref aria-live="polite">Share ${esc(S.n)}'s Hub</button></div>`;
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-ref]');if(!b)return;
  if(!shared&&!gate())return;const url=REF;
  if(navigator.share){try{await navigator.share({title:S.n+' | Real Estate Client Hub',text:`I've been using ${S.n}'s homebuying hub to track my numbers and timeline—thought this might be helpful for you too!`,url});return}catch(x){if(x.name==='AbortError')return}}
  if(!await copyTxt(url)){window.prompt('Copy this link',url);return}
  b.textContent='Link Copied! Ready to paste & send';clearTimeout(b._t);b._t=setTimeout(()=>b.textContent=`Share ${S.n}'s Hub`,3000)});
-let done={};const ckey=()=>(seller()?'hubChecksSell:':'hubChecks2:')+location.pathname+':'+(String(S.n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'hub'),loadDone=()=>{try{done=JSON.parse(localStorage.getItem(ckey())||'{}')||{}}catch(e){done={}}};loadDone();
+let done={};const ckey=()=>'hubChecks3:'+location.pathname+':'+slug(),loadDone=()=>{try{done=JSON.parse(localStorage.getItem(ckey())||'{}')||{}}catch(e){done={}}};loadDone();
 function road(){loadDone();$('t1').innerHTML=stages().map((s,i)=>{const c=stageNo()==i+1;return`<details class="card${c?' curc':''}"${c?' open':''}><summary>${i+1}. ${s[0]}${c?' <span class="cur">Current Step</span>':''}</summary><h3>Your actions</h3>${s[1].split('|').map((a,j)=>`<label><input type="checkbox" data-x="${i}-${j}" ${done[i+'-'+j]?'checked':''}>${a}</label>`).join('')}<h3>What your agent handles</h3><p>${s[2]}</p></details>`}).join('')+refCard()}
 $('t1').onchange=e=>{if(!e.target.dataset.x)return;done[e.target.dataset.x]=e.target.checked;try{localStorage.setItem(ckey(),JSON.stringify(done))}catch(x){}};
 const SELL=[['Pricing & Prep','Gather upgrade, repair and HOA records|Review comparable sales|Agree on a list price and timing','Prepares the market analysis and listing plan.'],['Staging & Photography','Declutter and depersonalize|Complete agreed repairs|Approve listing photos','Coordinates staging advice, photography and marketing.'],['Active Marketing & Showings','Keep the home show-ready|Secure valuables and medications|Review showing feedback','Markets the listing, schedules showings and reports feedback.'],['Evaluating Offers','Compare price, terms and contingencies|Respond before offer deadlines|Sign the accepted contract','Presents each offer and negotiates on your behalf.'],['Under Contract & Inspection','Provide access for inspector and appraiser|Decide on repair or credit requests|Finish agreed repairs','Tracks deadlines and negotiates findings.'],['Closing & Handover','Verify wire instructions by phone using a known number|Schedule movers and utility shutoff|Hand over keys and garage remotes','Coordinates with title and confirms closing details.']];
@@ -176,7 +177,7 @@ function roleRender(){rb.hidden=locked()||!!rb.closest('#phone');rb.style.justif
 function hub(){roleRender();kb();theme();personalize();updateRender();refBuild();pdfRender();bar();road();dealRender();listings();result();document.title=S.n+' | Realtor Client Hub';icon();
  const book=safeUrl(S.u),bem=safeMail(S.e);
  $('head').innerHTML=logo()+avatar()+`<h1>${esc(S.n)}</h1><div>${esc(S.t)}</div><div>${esc(S.b)}</div><div class="row">${tel(S.p)?`<a class="btn sec" href="tel:${tel(S.p)}">Call</a>`:''}${tel(S.x)?`<a class="btn sec" href="sms:${tel(S.x)}">Text</a>`:''}${bem?emailA('sec','Email',bem,'Question for '+S.n,`Hi ${S.n},\n\n`):''}${book?`<a class="btn sec" href="${esc(book)}" target="_blank" rel="noopener noreferrer">Book a Call</a>`:''}</div>`;
- $('t2').innerHTML=(seller()?[2,3,1,0]:[0,1,2,3]).map(i=>{const r=ROLES[i],[n='',p='',m='']=S.v[i]||[];return`<div class="card"><h3>${r}</h3><p>${esc(nm(n))||'Ask your agent'}</p><div class="row">${tel(p)?`<a class="btn pri" href="tel:${tel(p)}">Call</a>`:''}${safeMail(m)?emailA('sec','Email',safeMail(m),'Question from a client of '+S.n,'Hello,\n\n'):''}</div></div>`}).join('')+utils();
+ $('t2').innerHTML=(seller()?[2,3]:[0,1,2,3]).map(i=>{const r=ROLES[i],[n='',p='',m='']=S.v[i]||[];return`<div class="card"><h3>${r}</h3><p>${esc(nm(n))||'Ask your agent'}</p><div class="row">${tel(p)?`<a class="btn pri" href="tel:${tel(p)}">Call</a>`:''}${safeMail(m)?emailA('sec','Email',safeMail(m),'Question from a client of '+S.n,'Hello,\n\n'):''}</div></div>`}).join('')+utils();
  $('foot').innerHTML=`© ${new Date().getFullYear()} ${esc(S.b)}. Equal Housing Opportunity.<br>Information and estimates are for general planning only and are not legal, tax, lending or financial advice. Confirm all figures with licensed professionals.`+'<p><button type="button" class="lnk" id="pol">Terms of Use &amp; Privacy Policy</button></p>'+(shared?'<p><a class="lnk" href="?view=setup">Agent Setup</a></p>':'')}
 
 /* setup */
@@ -189,6 +190,13 @@ function status(k){const el=document.querySelector(`[data-badge="${k}"]`),u=Stri
  if(!u){el.textContent='';return}if(!safeImg(u))return show(false);
  const im=new Image();im.onload=()=>show(true);im.onerror=()=>show(false);im.src=u}
 function update(){hub();status('h');status('l');try{localStorage.setItem('hubDraft',JSON.stringify(S))}catch(e){}return refresh()}
+/* a new name or role is a new client: fresh saved state and no carried-over ticks */
+const newId=()=>{S.id=Math.random().toString(36).slice(2,8);delete S.ck};
+$('setup').addEventListener('change',e=>{const a=e.target.dataset.a;if(a==='cn'||a==='ct'){if(a==='ct')S.ct=e.target.value;newId();$('fDone').innerHTML=doneBoxes();update()}});
+const nc=document.createElement('button');nc.type='button';nc.className='pri';nc.textContent='Start new client';$('setup').firstElementChild.prepend(nc);
+nc.onclick=()=>{if(!nc.dataset.sure){nc.dataset.sure=1;nc.textContent='Tap again to clear all client details';return}
+ for(const k of['cn','pa','pp','tl','wm','nx','up','of','st','sv','kd','cl','ck','pf'])delete S[k];S.st='';newId();for(const id of['pfp','pfs','pfo','pfl'])$(id).value='';
+ delete nc.dataset.sure;nc.textContent='Start new client';form();update()};
 $('setup').addEventListener('input',e=>{if(e.target.dataset.a==='st'){S.sv=2;update()}});
 $('setup').addEventListener('change',e=>{if(e.target.dataset.a==='ct'){viewRole=null;S.ct=e.target.value;form();update();return}if(e.target.dataset.a==='pp'){e.target.value=S.pp=fmtPrice(e.target.value);update();return}const l=e.target.dataset.l;if(l&&l.endsWith('-1')){const i=l.split('-')[0];e.target.value=(S.ls[i]=S.ls[i]||['','','Active',''])[1]=fmtPrice(e.target.value);update()}});
 $('setup').addEventListener('input',e=>{const{a,v,l,u,g:pg}=e.target.dataset,val=e.target.value;if(a){if(/^c[12]$/.test(a)){if(!hex(val))return;document.querySelectorAll(`[data-a="${a}"]`).forEach(x=>{if(x!==e.target)x.value=val})}S[a]=val}else if(v){const[i,j]=v.split('-');(S.v[i]=S.v[i]||['','',''])[j]=val}else if(l){const[i,j]=l.split('-');(S.ls[i]=S.ls[i]||['','','Active',''])[j]=val}else if(u){const[i,j]=u.split('-');(S.ut[i]=S.ut[i]||['','',''])[j]=val}else if(pg){const[i,j]=pg.split('-');(S.pd[i]=S.pd[i]||['',''])[j]=val}else return;update()});
@@ -316,7 +324,8 @@ const md=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<
 let kf='',kq='';
 $('t3').innerHTML=`<input id="kq" type="search" placeholder="Search guides, closing costs, inspections..." aria-label="Search guides"><div class="row" id="kp">${[['','All (10)'],['b','For Buyers (5)'],['s','For Sellers (5)']].map(p=>`<button data-f="${p[0]}">${p[1]}</button>`).join('')}</div><div id="kl"></div>`;
 function kb(){$('kp').querySelectorAll('button').forEach(b=>b.className=b.dataset.f===kf?'on':'');
- const r=KB.filter(k=>(!kf||k[0]===kf)&&(k[1]+' '+k[2]+' '+k[3]).toLowerCase().includes(kq)).sort((a,b)=>(b[0]===(seller()?'s':'b'))-(a[0]===(seller()?'s':'b')));
+ $('kp').hidden=locked();const f=locked()?(seller()?'s':'b'):kf;
+ const r=KB.filter(k=>(!f||k[0]===f)&&(k[1]+' '+k[2]+' '+k[3]).toLowerCase().includes(kq)).sort((a,b)=>(b[0]===(seller()?'s':'b'))-(a[0]===(seller()?'s':'b')));
  $('kl').innerHTML=r.map(k=>`<details class="card kb"><summary><span class="tag">${k[0]==='b'?'For buyers':'For sellers'}</span>${md(k[1])}</summary><div class="body"><p>${md(k[2])}</p><p class="tip"><b>Pro Tip:</b> ${md(k[3])}</p></div></details>`).join('')||'<p class="card">No guides match your search.</p>'}
 $('kq').oninput=e=>{kq=e.target.value.trim().toLowerCase();kb()};$('kp').onclick=e=>{if(e.target.dataset.f!==undefined){kf=e.target.dataset.f;kb()}};kb();
 /* Email triggers: native mailto on phones, a small choice menu on desktop */
@@ -329,7 +338,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 /* My Deal (client notes, saved only in this browser) */
 let deal={tours:[],rep:[],safe:{}},curR='Maybe';
 const R3=['Love It','Maybe','Pass'],RT=['Safety / Major','Cosmetic'],RP=['Ask for Credit','Ask for Repair'],SAFE=['Confirmed wire instructions by calling a verified phone number (never trusted email changes)','No new credit cards, loans, or large purchases before closing','No job or income changes before funding','Homeowners insurance policy sent to lender'];
-const dkey=()=>'hubDeal:'+location.pathname+':'+(String(S.n||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'hub');
+const dkey=()=>'hubDeal2:'+location.pathname+':'+slug();
 function loadDeal(){try{const d=JSON.parse(localStorage.getItem(dkey())||'{}')||{},a=x=>Array.isArray(x)?x.slice(0,30):[];deal={tours:a(d.tours).map(t=>({a:str(t&&t.a,120),r:R3.includes(t&&t.r)?t.r:'Maybe',n:str(t&&t.n,300)})).filter(t=>t.a),rep:a(d.rep).map(t=>({i:str(t&&t.i,120),t:RT.includes(t&&t.t)?t.t:RT[0],p:RP.includes(t&&t.p)?t.p:RP[0]})).filter(t=>t.i),safe:d.safe&&typeof d.safe==='object'?d.safe:{},kd:d.kd&&typeof d.kd==='object'?d.kd:{},ck:d.ck&&typeof d.ck==='object'?d.ck:{}}}catch(e){deal={tours:[],rep:[],safe:{},kd:{},ck:{}}}}
 const saveDeal=()=>{try{localStorage.setItem(dkey(),JSON.stringify(deal))}catch(e){}};
 function dsend(body,label,subj){const em=safeMail(S.e);return(tel(S.x)?`<a class="btn pri" href="${smsHref(tel(S.x),body)}">${label} ${esc(S.n)}</a>`:'')+emailA('sec','Email '+esc(S.n),em,subj,body)}
@@ -449,8 +458,8 @@ $('t4').addEventListener('change',e=>{const{mv,mvown}=e.target.dataset;if(mv)MV.
 $('t4').addEventListener('keydown',e=>{if(e.target.id==='mvnew'&&e.key==='Enter')mvAdd()});
 $('t4').addEventListener('click',e=>{const b=e.target,d=b.dataset.mvdel;if(b.id==='mvadd')mvAdd();else if(d!=null){MV.own.splice(+d,1);saveMv();mvBody()}
  else if(b.id==='mvreset'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to clear ticks and your tasks';return}MV={done:{},own:[]};saveMv();delete b.dataset.sure;b.textContent='Reset Checklist';mvBody()}});
-function dealRender(){loadDeal();$('t4').innerHTML=toolCards()+`<div class="card"><h2>Home Tour Scorecard</h2><div class="grid"><label>Property address<input id="ta" maxlength="120" placeholder="123 Oak St, Austin, TX"></label><label>Notes<input id="tn" maxlength="300" placeholder="Big yard, small kitchen"></label></div><div class="row">${R3.map(r=>`<button type="button" data-tr="${r}" class="${r===curR?'on':''}">${r}</button>`).join('')}<button type="button" class="sec" id="tadd">Add property</button></div><small class="err" id="terr"></small><div id="tl"></div><div class="row" id="tsend"></div></div>
-<div class="card"><h2>Inspection &amp; Repair Request Builder</h2><div class="grid"><label>Issue / Room<input id="ri" maxlength="120" placeholder="Roof leak in upstairs bathroom"></label><label>Type<select id="rt">${RT.map(o=>`<option>${o}</option>`).join('')}</select></label><label>Preference<select id="rp">${RP.map(o=>`<option>${o}</option>`).join('')}</select></label></div><div class="row"><button type="button" class="sec" id="radd">Add item</button></div><small class="err" id="rerr"></small><div id="rl"></div><div class="row" id="rsend"></div></div>
+function dealRender(){loadDeal();$('t4').innerHTML=toolCards()+`<div class="card"><h2>Home Tour Scorecard</h2><div class="grid"><label>Property address<input id="ta" maxlength="120" placeholder="e.g. 123 Oak St, Austin, TX"></label><label>Notes<input id="tn" maxlength="300" placeholder="e.g. Big yard, small kitchen"></label></div><div class="row">${R3.map(r=>`<button type="button" data-tr="${r}" class="${r===curR?'on':''}">${r}</button>`).join('')}<button type="button" class="sec" id="tadd">Add property</button></div><small class="err" id="terr"></small><div id="tl"></div><div class="row" id="tsend"></div></div>
+<div class="card"><h2>Inspection &amp; Repair Request Builder</h2><div class="grid"><label>Issue / Room<input id="ri" maxlength="120" placeholder="e.g. Roof leak in upstairs bathroom"></label><label>Type<select id="rt">${RT.map(o=>`<option>${o}</option>`).join('')}</select></label><label>Preference<select id="rp">${RP.map(o=>`<option>${o}</option>`).join('')}</select></label></div><div class="row"><button type="button" class="sec" id="radd">Add item</button></div><small class="err" id="rerr"></small><div id="rl"></div><div class="row" id="rsend"></div></div>
 <div class="card"><h2>Underwriting &amp; Wire-Fraud Safety Check</h2>${SAFE.map((s,i)=>`<label class="chk"><input type="checkbox" data-sf="${i}"><span>${s}</span></label>`).join('')}</div>`+refCard();dealLists();badge();progress();if(seller()){ofRender();/* hidden, not removed: list code still writes into these */
  for(const q of['#ta','#ri','[data-sf]'])$('t4').querySelector(q).closest('.card').hidden=true;const w=$('t4').querySelector('.warnc');if(w)w.hidden=true}mvRender()}
 function dealLists(){
