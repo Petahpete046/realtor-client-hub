@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const web=u=>safeUrl(u);
 const tel=p=>String(p).replace(/[^\d+]/g,'');
-const AF=[['n','Name','Alex'],['t','Title','Realtor®'],['b','Brokerage','Harbor & Co. Realty'],['p','Call number','+15550100200'],['x','Text/SMS number','+15550100200'],['e','Email address','alex@harborrealty.example'],['u','Booking link (optional)',''],['h','Headshot image URL (https)',''],['l','Brokerage logo URL (optional)','']];
+const AF=[['n','Name','Alex'],['t','Title','Realtor®'],['b','Brokerage','Harbor & Co. Realty'],['p','Call number','+15550100200'],['x','Text/SMS number','+15550100200'],['e','Email address','alex@harborrealty.example'],['u','Scheduling / Booking URL (optional)',''],['h','Headshot image URL (https)',''],['l','Brokerage logo URL (optional)','']];
 const VD=['Home loans and pre-approval','Home inspections','Title, escrow and closing services','Moving and contractor services'];
 const ROLES=['Preferred Mortgage Lender','Home Inspector','Title / Closing Officer','Mover / Contractor'],UT=['Electric','Water','Internet','Trash / City Info'],g=(a,i,j)=>(Array.isArray(a)&&a[i]&&a[i][j])||'';
 const PRE=[['Classic Luxury','#0F172A','#C59B27'],['Keller Williams Style','#B40101','#1E293B'],['RE/MAX Style','#003DA5','#DC1C2E'],['Coldwell Banker Style','#012169','#0072CE'],['Century 21 Style','#252526','#BEAF87'],['Compass / Modern','#000000','#64748B'],['Reset to Default','#0F172A','#C59B27']];
@@ -28,7 +28,7 @@ const hx6=x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x);
 /* offer fields, in the order they are stored in S.of and in the link */
 const OFL=[['Offer label','t'],['Purchase price ($)','$'],['Financing type',['Cash','Conventional','FHA','VA','Other']],['Earnest money ($)','$'],['Inspection contingency',['Waived','7 Days','10 Days','14 Days','Standard']],['Appraisal / financing contingency',['Waived','Included']],['Seller concessions / credits ($)','$'],['Closing date','d']];
 function clean(d,F){if(!d||typeof d!=='object'||Array.isArray(d))return F;const o={...F},has=k=>Object.prototype.hasOwnProperty.call(d,k),sub=(k,i)=>Array.isArray(d[k])&&Array.isArray(d[k][i])?d[k][i]:[];
- if(has('n'))o.n=str(d.n,80)||F.n;if(has('t'))o.t=str(d.t,80);if(has('b'))o.b=str(d.b,80);if(has('p'))o.p=safeTel(d.p);if(has('x'))o.x=safeTel(d.x);if(has('u'))o.u=safeUrl(d.u);if(has('e'))o.e=safeMail(d.e);
+ if(has('n'))o.n=str(d.n,80)||F.n;if(has('t'))o.t=str(d.t,80);if(has('b'))o.b=str(d.b,80);if(has('p'))o.p=safeTel(d.p);if(has('x'))o.x=safeTel(d.x);if(has('u'))o.u=safeUrl(d.u);if(has('fu'))o.fu=safeUrl(d.fu);if(has('e'))o.e=safeMail(d.e);
  else if(Object.keys(d).length){o.e=safeMail(d.u);if(!has('u'))o.u=''}
  if(has('h'))o.h=safeImg(d.h);if(has('l'))o.l=safeImg(d.l);
  if(has('c1'))o.c1=hx6(d.c1)?d.c1:F.c1;if(has('c2'))o.c2=hx6(d.c2)?d.c2:F.c2;if(has('st'))o.st=/^[1-6]$/.test(String(d.st))?String(d.st):'';
@@ -44,7 +44,7 @@ function clean(d,F){if(!d||typeof d!=='object'||Array.isArray(d))return F;const 
  return o}
 let S=fresh(),shared=false,viewRole=null;
 const slug=()=>[S.n,S.cn,S.pa,seller()?'s':'b',S.id].map(x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')).join(':');
-const locked=()=>shared&&!!(S.ct||S.cn||S.pa||S.pp||S.tl||S.wm||(S.up||[]).length);
+const locked=()=>shared&&!!(S.fu||S.ct||S.cn||S.pa||S.pp||S.tl||S.wm||(S.up||[]).length);
 const seller=()=>(locked()?S.ct:viewRole??S.ct)==='s';
 /* ?z= is deflate-compressed; ?d= (plain base64) links keep working */
 const Q=new URLSearchParams(location.search),z=Q.get('z'),q=Q.get('d');
@@ -64,7 +64,7 @@ function compact(o){const F=fresh(),out={},trim=r=>{let n=r.length;while(n&&!r[n
  for(const[k,v]of Object.entries(o)){if(k!=='e'&&(JSON.stringify(v)===JSON.stringify(F[k])||(v===''&&!F[k])))continue;out[k]=['v','ls','ut'].includes(k)?v.map(trim):v}return out}
 function parts(photos,pf){const o={...S,h:String(S.h||'').trim(),l:String(S.l||'').trim()},x=[];if(!(o.ls||[]).some(l=>l&&l[0]))delete o.ls;if(!(o.ut||[]).some(u=>u&&u[0]))delete o.ut;if(!o.st)delete o.st;if(!(o.up||[]).length)delete o.up;if(o.ct!=='s'||!(o.of||[]).some(r=>r&&r.some(Boolean)))delete o.of;if(!(o.kd||[]).some(Boolean))delete o.kd;if(!(o.ck||[]).length)delete o.ck;if(!(o.cl||[]).length)delete o.cl;
  /* photos=false is the open house QR flyer: never print client dates on it */
- if(!photos){delete o.kd;delete o.ck;delete o.cl;delete o.id;delete o.up;delete o.nx;delete o.of;delete o.cn;delete o.ct;delete o.tl;delete o.wm;delete o.pa;delete o.pp}const pd=pdfAll();if(pd.length)o.pd=pd;else delete o.pd;if(pf)o.pf=pf;for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}
+ if(!photos){delete o.kd;delete o.ck;delete o.cl;delete o.id;delete o.up;delete o.nx;delete o.of;delete o.cn;delete o.ct;delete o.tl;delete o.wm;delete o.pa;delete o.pp;delete o.fu}const pd=pdfAll();if(pd.length)o.pd=pd;else delete o.pd;if(pf)o.pf=pf;for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}
  return{base:location.href.split(/[?#]/)[0],o:compact(o),hash:x.length?'#'+x.join('&'):''}}
 const link=(photos=true,pf=null)=>{const p=parts(photos,pf);return p.base+'?d='+enc(p.o)+p.hash};
 async function zlink(photos=true,pf=null){const p=parts(photos,pf),plain=p.base+'?d='+enc(p.o)+p.hash;
@@ -147,7 +147,7 @@ const STAGES=[['Pre-Approval','Gather income documents for your lender|Get a pre
 /* Referral share: agent branding only. Deal stage (st) and pre-filled prices (pf) are removed;
    My Deal notes live in localStorage and are never part of any link */
 let REF='',refSeq=0;
-function refBuild(){const keep={...S};S.st='';for(const k of['pf','kd','ck','cl','id','up','nx','of','cn','ct','tl','wm','pa','pp'])delete S[k];
+function refBuild(){const keep={...S};S.st='';for(const k of['pf','kd','ck','cl','id','up','nx','of','cn','ct','tl','wm','pa','pp','fu'])delete S[k];
  const p=parts(true,null),later=zlink(); /* both copy S before their first await */
  Object.assign(S,keep);
  REF=p.base+'?d='+enc(p.o)+p.hash;const n=++refSeq;later.then(u=>{if(n===refSeq)REF=u})}
@@ -159,7 +159,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
  b.textContent='Link Copied! Ready to paste & send';clearTimeout(b._t);b._t=setTimeout(()=>b.textContent=`Share ${S.n}'s Hub`,3000)});
 let done={};const ckey=()=>'hubChecks3:'+location.pathname+':'+slug(),loadDone=()=>{try{done=JSON.parse(localStorage.getItem(ckey())||'{}')||{}}catch(e){done={}}};loadDone();
 function road(){loadDone();$('t1').innerHTML=stages().map((s,i)=>{const c=stageNo()==i+1;return`<details class="card${c?' curc':''}"${c?' open':''}><summary>${i+1}. ${s[0]}${c?' <span class="cur">Current Step</span>':''}</summary><h3>Your actions</h3>${s[1].split('|').map((a,j)=>`<label><input type="checkbox" data-x="${i}-${j}" ${done[i+'-'+j]?'checked':''}>${a}</label>`).join('')}<h3>What your agent handles</h3><p>${s[2]}</p></details>`}).join('')+refCard()}
-$('t1').onchange=e=>{if(!e.target.dataset.x)return;done[e.target.dataset.x]=e.target.checked;try{localStorage.setItem(ckey(),JSON.stringify(done))}catch(x){}};
+$('t1').onchange=e=>{if(!e.target.dataset.x)return;done[e.target.dataset.x]=e.target.checked;try{localStorage.setItem(ckey(),JSON.stringify(done))}catch(x){}nextRender()};
 const SELL=[['Pricing & Prep','Gather upgrade, repair and HOA records|Review comparable sales|Agree on a list price and timing','Prepares the market analysis and listing plan.'],['Staging & Photography','Declutter and depersonalize|Complete agreed repairs|Approve listing photos','Coordinates staging advice, photography and marketing.'],['Active Marketing & Showings','Keep the home show-ready|Secure valuables and medications|Review showing feedback','Markets the listing, schedules showings and reports feedback.'],['Evaluating Offers','Compare price, terms and contingencies|Respond before offer deadlines|Sign the accepted contract','Presents each offer and negotiates on your behalf.'],['Under Contract & Inspection','Provide access for inspector and appraiser|Decide on repair or credit requests|Finish agreed repairs','Tracks deadlines and negotiates findings.'],['Closing & Handover','Verify wire instructions by phone using a known number|Schedule movers and utility shutoff|Hand over keys and garage remotes','Coordinates with title and confirms closing details.']];
 const stages=()=>seller()?SELL:STAGES;
 const stageNo=()=>!S.st?0:!seller()&&S.sv!==2?[1,3,4,5,6,6][S.st-1]:+S.st;
@@ -184,13 +184,13 @@ input[type=checkbox]{width:22px;height:22px;flex:none}label:has(>input[type=chec
 @media(max-width:767px){#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#hub #tabs button{border-radius:99px;padding:6px;font-size:14px;line-height:1.2}}`;document.head.append(css);
 function hub(){roleRender();kb();theme();personalize();updateRender();refBuild();pdfRender();bar();road();dealRender();listings();result();document.title=S.n+' | Realtor Client Hub';icon();
  const book=safeUrl(S.u),bem=safeMail(S.e);
- $('head').innerHTML=logo()+avatar()+`<h1>${esc(S.n)}</h1><div>${esc(S.t)}</div><div>${esc(S.b)}</div><div class="row">${tel(S.p)?`<a class="btn sec" href="tel:${tel(S.p)}">Call</a>`:''}${tel(S.x)?`<a class="btn sec" href="sms:${tel(S.x)}">Text</a>`:''}${bem?emailA('sec','Email',bem,'Question for '+S.n,`Hi ${S.n},\n\n`):''}${book?`<a class="btn sec" href="${esc(book)}" target="_blank" rel="noopener noreferrer">Book a Call</a>`:''}</div>`;
+ $('head').innerHTML=logo()+avatar()+`<h1>${esc(S.n)}</h1><div>${esc(S.t)}</div><div>${esc(S.b)}</div><div class="row">${tel(S.p)?`<a class="btn sec" href="tel:${tel(S.p)}">Call</a>`:''}${tel(S.x)?`<a class="btn sec" href="sms:${tel(S.x)}">Text</a>`:''}${bem?emailA('sec','Email',bem,'Question for '+S.n,`Hi ${S.n},\n\n`):''}${book?`<a class="btn sec" href="${esc(book)}" target="_blank" rel="noopener noreferrer">Book Call</a>`:''}</div>`;
  $('t2').innerHTML='<p class="nudge" style="grid-column:1/-1;margin:0;border-color:#B40101">Recommended local pros vetted by your agent — you are always free to choose any provider.</p>'+(seller()?[2,3]:[0,1,2,3]).map(i=>{const[n='',p='',m='',d='',ar='',w='']=S.v[i]||[],name=nm(n).replace(/^\s*(company|business|contact|name)\s*:\s*/i,''),info=[d||(name?VD[i]:''),ar].filter(Boolean).join(' • '),site=safeUrl(w);return`<div class="card"><small>${ROLES[i]}</small><h3><b>${esc(name)||'Ask your agent'}</b></h3>${info?`<p>${esc(info)}</p>`:''}<div class="row">${tel(p)?`<a class="btn pri" href="tel:${tel(p)}">Call</a>`:''}${safeMail(m)?emailA('sec','Email',safeMail(m),'Question from a client of '+S.n,'Hello,\n\n'):''}${site?`<a class="btn" href="${esc(site)}" target="_blank" rel="noopener noreferrer">Website</a>`:''}</div></div>`}).join('')+utils();
  $('foot').innerHTML=`© ${new Date().getFullYear()} ${esc(S.b)}. Equal Housing Opportunity.<br>Information and estimates are for general planning only and are not legal, tax, lending or financial advice. Confirm all figures with licensed professionals.`+'<p><button type="button" class="lnk" id="pol">Terms of Use &amp; Privacy Policy</button></p>'+(shared?'<p><a class="lnk" href="?view=setup">Agent Setup</a></p>':'')}
 
 /* setup */
 function form(){extra();
- $('fAgent').innerHTML=AF.map(([k,l])=>{const img=k==='h'||k==='l',up=img&&uploaded(k);return`<div><label>${l}<input data-a="${k}" value="${up?'':esc(S[k])}" ${up?'placeholder="Using uploaded image"':k==='u'?'placeholder="https://calendly.com/..."':''}></label>${img?`<small data-badge="${k}" role="status"></small><input type="file" accept="image/*" data-up="${k}" hidden><button type="button" data-pick="${k}">${k==='h'?'Upload Photo':'Upload Logo'}</button> <button type="button" data-rm="${k}">Remove</button>`:''}</div>`}).join('');
+ $('fAgent').innerHTML=AF.map(([k,l])=>{const img=k==='h'||k==='l',up=img&&uploaded(k);return`<div><label>${l}<input data-a="${k}" value="${up?'':esc(S[k])}" ${up?'placeholder="Using uploaded image"':k==='u'?'placeholder="e.g., https://calendly.com/your-name"':''}></label>${img?`<small data-badge="${k}" role="status"></small><input type="file" accept="image/*" data-up="${k}" hidden><button type="button" data-pick="${k}">${k==='h'?'Upload Photo':'Upload Logo'}</button> <button type="button" data-rm="${k}">Remove</button>`:''}</div>`}).join('');
  $('fVend').innerHTML=ROLES.map((r,i)=>`<div><h3>${r}</h3>${['Name / company','Phone','Email'].map((l,j)=>`<label>${l}<input data-v="${i}-${j}" placeholder="${['Jane Smith, First Home Lending','(555) 234-5678','name@example.com'][j]}" value="${esc(S.v[i]?.[j])}"></label>`).join('')}${['Service (one line)','Service area','Website'].map((l,j)=>`<label>${l}<input data-vx="${i}-${j+3}" maxlength="${[90,60,300][j]}" placeholder="${['Full residential inspections','Greater Austin Area','https://example.com'][j]}" value="${esc(S.v[i]?.[j+3]||'')}"></label>`).join('')}</div>`).join('');
  $('colors').innerHTML=[['c1','Primary'],['c2','Secondary']].map(([k,l])=>`<label>${l}<div class="row"><input type="color" data-a="${k}" value="${esc(S[k])}"><input data-a="${k}" value="${esc(S[k])}" maxlength="7" style="width:110px" aria-label="${l} hex"></div></label>`).join('')}
 function status(k){const el=document.querySelector(`[data-badge="${k}"]`),u=String(S[k]||'').trim();if(!el)return;
@@ -203,7 +203,7 @@ const newId=()=>{S.id=Math.random().toString(36).slice(2,8);delete S.ck};
 $('setup').addEventListener('change',e=>{const a=e.target.dataset.a;if(a==='cn'||a==='ct'){if(a==='ct')S.ct=e.target.value;newId();$('fDone').innerHTML=doneBoxes();update()}});
 const nc=document.createElement('button');nc.type='button';nc.className='pri';nc.textContent='Start new client';$('setup').firstElementChild.prepend(nc);
 nc.onclick=()=>{if(!nc.dataset.sure){nc.dataset.sure=1;nc.textContent='Tap again to clear all client details';return}
- for(const k of['cn','pa','pp','tl','wm','nx','up','of','st','sv','kd','cl','ck','pf'])delete S[k];S.st='';newId();for(const id of['pfp','pfs','pfo','pfl'])$(id).value='';
+ for(const k of['cn','pa','pp','tl','wm','nx','up','of','st','sv','kd','cl','ck','pf','fu'])delete S[k];S.st='';newId();for(const id of['pfp','pfs','pfo','pfl'])$(id).value='';
  delete nc.dataset.sure;nc.textContent='Start new client';form();update()};
 $('setup').addEventListener('input',e=>{const i=e.target.dataset.ga;if(i==null)return;(S.pd[i]=S.pd[i]||['','',''])[2]=e.target.value;update()});
 $('setup').addEventListener('input',e=>{const k=e.target.dataset.vx;if(!k)return;const[i,j]=k.split('-').map(Number),r=S.v[i]=S.v[i]||['','',''];for(let n=0;n<6;n++)r[n]=r[n]||'';r[j]=j===5?normUrl(e.target.value):e.target.value;update()});
@@ -243,7 +243,7 @@ function personalize(){const has=[S.cn,S.pa,S.pp,S.tl,S.wm,S.nx,S.st].some(Boole
  if(seller()){if(!pf.s){V[4].sale=n||dflt(4,'sale');[0,1,2].forEach(i=>V[5]['p'+i]=n||dflt(5,'p'+i))}}else if(!pf.p){[0,2,3].forEach(i=>V[i].price=n||dflt(i,'price'));CC.price=n||450000}
  calc(seller()?4:0)}
 function extra(){personalForm();offerForm();updateForm();
- $('fDeal').innerHTML='<div class="grid">'+`<label>Deal stage<select data-a="st"><option value="">None</option>${stages().map((x,i)=>`<option value="${i+1}"${stageNo()==i+1?' selected':''}>${i+1}. ${x[0]}</option>`).join('')}</select></label></div>`+setupTools();
+ $('fDeal').innerHTML='<div class="grid">'+`<label>Deal stage<select data-a="st"><option value="">None</option>${stages().map((x,i)=>`<option value="${i+1}"${stageNo()==i+1?' selected':''}>${i+1}. ${x[0]}</option>`).join('')}</select></label><label>Shared Transaction Folder URL<input data-a="fu" maxlength="1000" placeholder="Optional: Google Drive, Dropbox, or Dotloop client folder link" value="${esc(S.fu||'')}"></label></div><small>Use a folder made for this client only. Set who can open it in Drive, Dropbox or Dotloop.</small>`+setupTools();
  $('fExtra').innerHTML=`<h3>Featured listings (up to 3)</h3>`+[0,1,2].map(i=>`<div class="grid">`+['Address / title','Price','Status','Listing URL'].map((t,j)=>j===2?`<label>${t}<select data-l="${i}-2">${['Active','Under Contract','Just Sold'].map(o=>`<option${g(S.ls,i,2)===o?' selected':''}>${o}</option>`).join('')}</select></label>`:`<label>${t}<input data-l="${i}-${j}" placeholder="${['123 Oak St, Austin, TX','$525,000','','https://www.zillow.com/homedetails/...'][j]}" value="${esc(g(S.ls,i,j))}"></label>`).join('')+'</div><button type="button" data-clr="'+i+'">Clear listing '+(i+1)+'</button>').join('<hr>')+'<h3>Local utilities &amp; services</h3>'+UT.map((r,i)=>'<div class="grid">'+['name','phone','website'].map((t,j)=>`<label>${r} ${t}<input data-u="${i}-${j}" placeholder="${[['Austin Energy','Austin Water','Spectrum','City Waste Services'][i],'(555) 234-5678','https://example.com'][j]}" value="${esc(g(S.ut,i,j))}"></label>`).join('')+'</div>').join('<hr>')+'<h3>Custom PDFs &amp; Guides (up to 3)</h3>'+[0,1,2].map(i=>'<div class="grid">'+['PDF Title','PDF URL (https)'].map((t,j)=>`<label>${t}<input data-g="${i}-${j}" maxlength="${j?1000:80}" placeholder="${['e.g., 2026 Home Buyer Guide','https://drive.google.com/...'][j]}" value="${esc(g(S.pd,i,j))}"></label>`).join('')+`<label>Show to<select data-ga="${i}">${[['','Buyers and sellers'],['b','Buyers only'],['s','Sellers only']].map(([v,t])=>`<option value="${v}"${g(S.pd,i,2)===v?' selected':''}>${t}</option>`).join('')}</select></label></div><button type="button" data-clrp="${i}">Clear PDF ${i+1}</button>`).join('<hr>')}
 const fmtPrice=p=>{const t=String(p||'').trim(),m=t.replace(/[$,\s]/g,'');return /^\d+(\.\d+)?$/.test(m)?'$'+Number(m).toLocaleString('en-US',{maximumFractionDigits:0}):t};
 const normUrl=u=>{let t=String(u||'').trim();if(!t)return'';if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(t))t='https://'+t.replace(/^\/+/,'');return safeUrl(t)};
@@ -263,7 +263,7 @@ const emailOk=t=>/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(t);
 const urlOk=(t,strict)=>{t=t.trim();if(!t||(strict&&!/^https:\/\//i.test(t)))return false;if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(t))t='https://'+t;try{const u=new URL(t);if(u.protocol!=='https:')return false;const p=u.hostname.split('.');return p.length>=2&&p.every(x=>/^[a-z0-9-]+$/i.test(x)&&x[0]!=='-'&&x.slice(-1)!=='-')&&/^([a-z]{2,}|xn--[a-z0-9-]+)$/i.test(p[p.length-1])}catch(e){return false}};
 const priceBad=t=>{const m=t.replace(/[$,\s]/g,'');return !/^\d+(\.\d+)?$/.test(m)||+m<=1000};
 function rule(el){const d=el.dataset,j=x=>+String(x).split('-')[1];
- if(d.a){if(el.type==='color')return null;return({n:['name',1],t:['name',1],b:['name',0],p:['phone',0],x:['phone',0],e:['email',0],u:['url',0],h:['url',0],l:['url',0],c1:['hex',1],c2:['hex',1]})[d.a]||null}
+ if(d.a){if(el.type==='color')return null;return({n:['name',1],t:['name',1],b:['name',0],p:['phone',0],x:['phone',0],e:['email',0],u:['url',0],fu:['url',0],h:['url',0],l:['url',0],c1:['hex',1],c2:['hex',1]})[d.a]||null}
  if(d.v)return[['name',0],['phone',0],['email',0]][j(d.v)];
  if(d.l)return[['addr',0],['price',0],null,['url',0]][j(d.l)];
  if(d.u)return[['name',0],['phone',0],['url',0]][j(d.u)];
@@ -381,7 +381,7 @@ function ics(){const rows=KD.map((t,i)=>[t,day(i),i]).filter(r=>r[1]);if(!rows.l
  a.href=url;a.download='closing-key-dates.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);$('icsmsg').textContent='Calendar file created. Open it to add your dates.'}
 $('t4').addEventListener('click',e=>{if(e.target.id==='ics')ics()});
 $('t4').addEventListener('change',e=>{const{step}=e.target.dataset;
- if(step!=null){deal.ck[steps()[step]]=e.target.checked;saveDeal();progress()}});
+ if(step!=null){deal.ck[steps()[step]]=e.target.checked;saveDeal();progress();nextRender()}});
 setInterval(badge,60000);document.addEventListener('visibilitychange',badge);
 /* agent setup fields */
 const setupTools=()=>`<h3>Key contract dates</h3><small>These dates, the checklist and its ticks travel inside this client's link.</small><div class="grid">${KD.map((t,i)=>`<label>${t}<input type="date" data-kd="${i}" value="${agentDay(i)}"></label>`).join('')}</div><h3>Client checklist</h3><label>One step per line (up to 12)<textarea data-cl rows="7">${esc(steps().join('\n'))}</textarea></label><small>Tick any step already completed.</small><div id="fDone">${doneBoxes()}</div><button type="button" data-clrk>Clear dates &amp; checklist</button>`;
@@ -472,10 +472,38 @@ $('t4').addEventListener('change',e=>{const{mv,mvown}=e.target.dataset;if(mv)MV.
 $('t4').addEventListener('keydown',e=>{if(e.target.id==='mvnew'&&e.key==='Enter')mvAdd()});
 $('t4').addEventListener('click',e=>{const b=e.target,d=b.dataset.mvdel;if(b.id==='mvadd')mvAdd();else if(d!=null){MV.own.splice(+d,1);saveMv();mvBody()}
  else if(b.id==='mvreset'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to clear ticks and your tasks';return}MV={done:{},own:[]};saveMv();delete b.dataset.sure;b.textContent='Reset Checklist';mvBody()}});
+/* Recommended next step: agent's note, then the current Roadmap stage, then the My Deal checklist */
+const nextEl=document.createElement('div');nextEl.id='nextup';wel.after(nextEl);
+const TOOLS=[[/tour homes/i,'tl','Open Home-Tour Scorecard'],[/compare price|review offers/i,'ofbox','Open 3-Offer Comparison'],[/repair|inspection report|review the report/i,'rl','Open Repair Request Builder'],[/wire instructions/i,'sf','Open Safety Check'],[/schedule.*inspection/i,'sch','Request a Time']];
+function nextStep(){const nx=str(S.nx,120),n=stageNo(),list=()=>{const l=steps(),i=l.findIndex((t,i)=>!stepDone(t,i));return i<0?null:{text:l[i],from:'Your action checklist',deal:l[i]}};
+ if(nx&&!done['nx:'+nx])return{text:nx,from:'From your agent',road:'nx:'+nx};
+ if(!n)return list();
+ const[name,acts]=stages()[n-1],a=acts.split('|'),j=a.findIndex((x,j)=>!done[(n-1)+'-'+j]);
+ if(j>=0)return{text:a[j],from:'Stage '+n+': '+name,road:(n-1)+'-'+j};
+ return S.cl&&S.cl.length?list():null}
+function nextRender(){const x=nextStep(),tool=x&&TOOLS.find(t=>t[0].test(x.text)&&(seller()?['ofbox','sch'].includes(t[1]):t[1]!=='ofbox')&&(t[1]!=='sch'||tel(S.x)||safeMail(S.e))),card='class="card" style="border:2px solid #B40101;border-left-width:8px;color:#1E293B;overflow-wrap:anywhere;margin-top:0"';
+ nextEl.innerHTML=x?`<div ${card}><small>Recommended Next Step</small><h2>${esc(x.text)}</h2><small>${esc(x.from)}</small><div class="row"><button type="button" data-done style="background:#B40101;border-color:#B40101;color:#fff">Mark Done</button>${tool?`<button type="button" data-open="${tool[1]}">${tool[2]}</button>`:''}</div></div>`:`<div ${card}><small>Recommended Next Step</small><h2>You're all caught up</h2><small>Your agent will share what comes next.</small></div>`}
+nextEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.open){const k=b.dataset.open;tab(4);if(k==='ofbox'){ofOpen=true;$('ofbox').open=true}
+  const el=k==='ofbox'?$('ofbox'):k==='sch'?$('schbox'):k==='sf'?$('t4').querySelector('[data-sf]').closest('.card'):$(k).closest('.card');el.scrollIntoView({block:'start'});return}
+ const x=nextStep();if(!x)return;
+ if(x.road){done[x.road]=true;try{localStorage.setItem(ckey(),JSON.stringify(done))}catch(z){}road()}
+ else{deal.ck[x.deal]=true;saveDeal();const c=$('t4').querySelector(`[data-step="${steps().indexOf(x.deal)}"]`);if(c)c.checked=true;progress()}
+ nextRender()};
+/* Consultation / tour request and the agent's external folder. Nothing is sent or stored by the hub. */
+const SCH={b:['Buyer Consultation','Property Tour','Inspection / Walkthrough Review'],s:['Pricing & Listing Walkthrough','Staging / Photo Prep Check-In','Offer Review Call']};
+function schedRender(){const ref=$('t4').querySelector('.refer'),folder=safeUrl(S.fu),d=new Date(),today=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),text=tel(S.x),mail=safeMail(S.e);
+ ref.insertAdjacentHTML('beforebegin',(text||mail?`<div class="card" id="schbox"><h2>Schedule a Consultation / Tour</h2><div class="grid"><label>Request type<select id="sty">${SCH[seller()?'s':'b'].map(o=>`<option>${esc(o)}</option>`).join('')}</select></label><label id="sal" hidden>Property address (optional)<input id="sad" maxlength="120" placeholder="123 Oak St"></label><label>Preferred date<input type="date" id="sdt" min="${today}"></label><label>Time of day<select id="stm"><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label></div><div class="row">${text?'<a class="btn pri" id="ssms">Send Request via Text</a>':''}${mail?emailA('sec','Send Request via Email',mail,'',''):''}</div><small>Your messaging app opens with the request filled in. Your agent confirms the time.</small></div>`:'')+(folder?`<div class="card"><h2>Transaction Documents Folder</h2><a class="btn pri" href="${esc(folder)}" target="_blank" rel="noopener noreferrer">Open Shared Folder</a><small style="margin-top:8px">Opens your agent's external secure document folder</small></div>`:''));
+ schedFill()}
+function schedFill(){const box=$('schbox');if(!box)return;const type=$('sty').value,tour=type==='Property Tour';$('sal').hidden=!tour;
+ const addr=tour?str($('sad').value,120):'',date=$('sdt').value,body=`Hi ${S.n},${S.cn?' this is '+S.cn+'.':''} I'd like to request: ${type}.${addr?'\nProperty: '+addr:''}\nPreferred date: ${isDay(date)?nice(date):'Flexible'}\nTime of day: ${$('stm').value}\nDoes that work for you?`,su='Request: '+type+(S.cn?' from '+S.cn:''),a=$('ssms'),m=box.querySelector('a.em');
+ if(a)a.href=smsHref(tel(S.x),body);
+ if(m){m.dataset.su=su;m.dataset.body=body;m.href=mailtoUrl(m.dataset.to,su,body)}}
+for(const ev of['input','change'])$('t4').addEventListener(ev,e=>{if(['sty','sad','sdt','stm'].includes(e.target.id))schedFill()});
 function dealRender(){loadDeal();$('t4').innerHTML=toolCards()+`<div class="card"><h2>Home Tour Scorecard</h2><div class="grid"><label>Property address<input id="ta" maxlength="120" placeholder="e.g. 123 Oak St, Austin, TX"></label><label>Notes<input id="tn" maxlength="300" placeholder="e.g. Big yard, small kitchen"></label></div><div class="row">${R3.map(r=>`<button type="button" data-tr="${r}" class="${r===curR?'on':''}">${r}</button>`).join('')}<button type="button" class="sec" id="tadd">Add property</button></div><small class="err" id="terr"></small><div id="tl"></div><div class="row" id="tsend"></div></div>
 <div class="card"><h2>Inspection &amp; Repair Request Builder</h2><div class="grid"><label>Issue / Room<input id="ri" maxlength="120" placeholder="e.g. Roof leak in upstairs bathroom"></label><label>Type<select id="rt">${RT.map(o=>`<option>${o}</option>`).join('')}</select></label><label>Preference<select id="rp">${RP.map(o=>`<option>${o}</option>`).join('')}</select></label></div><div class="row"><button type="button" class="sec" id="radd">Add item</button></div><small class="err" id="rerr"></small><div id="rl"></div><div class="row" id="rsend"></div></div>
-<div class="card"><h2>Underwriting &amp; Wire-Fraud Safety Check</h2>${SAFE.map((s,i)=>`<label class="chk"><input type="checkbox" data-sf="${i}"><span>${s}</span></label>`).join('')}</div>`+refCard();dealLists();badge();progress();if(seller()){ofRender();/* hidden, not removed: list code still writes into these */
- for(const q of['#ta','#ri','[data-sf]'])$('t4').querySelector(q).closest('.card').hidden=true;const w=$('t4').querySelector('.warnc');if(w)w.hidden=true}mvRender()}
+<div class="card"><h2>Underwriting &amp; Wire-Fraud Safety Check</h2>${SAFE.map((s,i)=>`<label class="chk"><input type="checkbox" data-sf="${i}"><span>${s}</span></label>`).join('')}</div>`+refCard();dealLists();badge();progress();schedRender();if(seller()){ofRender();/* hidden, not removed: list code still writes into these */
+ for(const q of['#ta','#ri','[data-sf]'])$('t4').querySelector(q).closest('.card').hidden=true;const w=$('t4').querySelector('.warnc');if(w)w.hidden=true}mvRender();nextRender()}
 function dealLists(){
  $('tl').innerHTML=deal.tours.map((t,i)=>`<div class="dcard"><span class="pill ${{'Love It':'p1','Maybe':'p2','Pass':'p3'}[t.r]}">${t.r}</span> <b>${esc(t.a)}</b>${t.n?`<p>${esc(t.n)}</p>`:''}<button type="button" data-del="tours-${i}">Delete</button></div>`).join('')||'<small>No properties added yet.</small>';
  $('tsend').innerHTML=deal.tours.length?dsend(`Hi ${S.n}, here are my home tour notes:\n`+deal.tours.map((t,i)=>`${i+1}. ${t.a} - ${t.r}${t.n?' - '+t.n:''}`).join('\n'),'Text My Tour Notes to','My home tour notes'):'';
