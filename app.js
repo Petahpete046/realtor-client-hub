@@ -54,6 +54,20 @@ async function unzip(t){const bytes=Uint8Array.from(atob(t.replace(/-/g,'+').rep
 async function loadFromURL(){const t=z||q;if(!t||t.length>MAXQ||!/^[\w-]+$/.test(t))return false;try{const d=z?JSON.parse(await unzip(z)):dec(q);if(JSON.stringify(d).length>30000)return false;S=clean(d,S);return true}catch(e){return false}}
 try{shared=await loadFromURL();if(!shared)S=clean(JSON.parse(localStorage.getItem('hubDraft')||'{}'),S)}catch(e){}
 if((z||q)&&!shared){document.body.innerHTML='<div class="wrap"><p class="alert" role="alert">This link could not be opened. Update your browser, or ask your agent to send the link again.</p></div>';return}
+/* Agent master link (?agent=): profile only, saved to this browser with Agent Setup unlocked. Client links win if both are present. */
+const AGENT_KEYS=['n','t','b','p','x','e','u','fu','h','l','c1','c2','v','ls','ut','pd'],pickAgent=d=>Object.fromEntries(AGENT_KEYS.filter(k=>d[k]!==undefined).map(k=>[k,d[k]]));
+if(!z&&!q&&Q.has('agent'))try{const t=Q.get('agent'),H=location.hash.slice(1),id=t+'#'+H;
+ if(!t||t.length>MAXQ||!/^[\w-]+$/.test(t))throw 0;
+ const d=pickAgent(dec(t)),imgs=new URLSearchParams(H);if(!d.n&&!d.b&&!d.e&&d.e!=='')throw 0;
+ const next=clean(d,fresh());
+ for(const k of['h','l']){const x=imgs.get(k);if(x&&x.length<150000&&/^[\w-]+=*$/.test(x))next[k]='data:image/jpeg;base64,'+x.replace(/-/g,'+').replace(/_/g,'/')}
+ let seen='',had=false;try{seen=localStorage.getItem('hubAgentLink');had=!!localStorage.getItem('hubDraft')&&JSON.stringify(pickAgent(S))!==JSON.stringify(pickAgent(fresh()))}catch(e){}
+ /* reopening the same link must not undo later edits; a different profile asks first */
+ if(seen!==id&&(!had||window.confirm('Load the profile for '+next.n+'? This replaces the hub details saved in this browser.'))){S=next;
+  try{localStorage.setItem('hubDraft',JSON.stringify(S));localStorage.setItem('hubAgentLink',id)}catch(e){}}
+ Q.set('view','setup');
+ try{if(localStorage.getItem('hubAgentLink')===id)history.replaceState(null,'',location.pathname+'?view=setup')}catch(e){}
+}catch(e){window.alert('This Agent Master Link could not be opened. Ask for a new copy.')}
 if(!Array.isArray(S.v))S.v=fresh().v;{const fr=fresh();if(!Array.isArray(S.ls))S.ls=fr.ls;if(!Array.isArray(S.ut))S.ut=fr.ut;if(S.st==null)S.st=''}
 // Uploaded images travel after # (never sent to the web server, so no "URL too long" errors)
 if(shared){const H=new URLSearchParams(location.hash.slice(1));for(const k of['h','l']){const x=H.get(k);if(x&&x.length<150000&&/^[\w-]+=*$/.test(x))S[k]='data:image/jpeg;base64,'+x.replace(/-/g,'+').replace(/_/g,'/')}}
@@ -223,6 +237,13 @@ $('presets').onclick=e=>{const p=PRE[e.target.dataset.p];if(p){S.c1=p[1];S.c2=p[
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.focus();a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(x){}a.remove();return ok}}
 function flash(b){const o=b.dataset.o||(b.dataset.o=b.textContent);b.textContent='Copied! ✓';clearTimeout(b._t);b._t=setTimeout(()=>b.textContent=o,2000)}
 $('copy').onclick=async e=>{if(!gate())return;const ok=await copyTxt(LIVE);if(ok)flash(e.target);else $('link').select();$('msg').textContent=(ok?'Link copied.':'Press Ctrl+C or Cmd+C to copy.')+(location.protocol==='https:'?'':' Host this file on an https address before sending the link to clients.')};
+const am=document.createElement('button');am.type='button';am.className='pri';am.textContent='Copy Agent Master Link (Setup)';$('copy').after(am);
+function agentLink(){const o=pickAgent(S),x=[];o.pd=pdfAll();for(const k of['h','l'])if(uploaded(k)){x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}
+ return{token:enc(compact(o)),url:location.href.split(/[?#]/)[0]+'?agent='+enc(compact(o))+(x.length?'#'+x.join('&'):'')}}
+am.onclick=async()=>{if(!gate())return;const{token,url}=agentLink();
+ if(token.length>MAXQ){$('msg').textContent='This profile is too long for a link. Shorten the URLs or vendor details.';return}
+ if(await copyTxt(url)){flash(am);$('msg').textContent='Agent Master Link copied — send this to the Realtor so they can edit and generate client links'}
+ else{$('link').value=url;$('link').select();$('msg').textContent='Copy the Agent Master Link from the box.'}};
 $('share').onclick=async e=>{if(!gate())return;const u=LIVE;if(navigator.share){try{await navigator.share({title:(S.n||'My')+' | Client Hub',url:u});return}catch(x){if(x.name==='AbortError')return}}if(await copyTxt(u))flash(e.target)};
 document.addEventListener('click',e=>{if(e.target.id==='pol'){$('pmod').hidden=false;$('pcl').focus()}else if(e.target.id==='pcl'||e.target.id==='pmod')$('pmod').hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape')$('pmod').hidden=true});
 const buy=(i,t)=>`<p class="nudge">${t} <a href="${PRODUCTS[i][2]}" target="_blank" rel="noopener noreferrer">${PRODUCTS[i][0]} ($${PRODUCTS[i][1]})</a></p>`;
