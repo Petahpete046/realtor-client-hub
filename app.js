@@ -54,7 +54,7 @@ async function unzip(t){const bytes=Uint8Array.from(atob(t.replace(/-/g,'+').rep
 async function loadFromURL(){const t=z||q;if(!t||t.length>MAXQ||!/^[\w-]+$/.test(t))return false;try{const d=z?JSON.parse(await unzip(z)):dec(q);if(JSON.stringify(d).length>30000)return false;S=clean(d,S);return true}catch(e){return false}}
 try{shared=await loadFromURL();if(!shared)S=clean(JSON.parse(localStorage.getItem('hubDraft')||'{}'),S)}catch(e){}
 if((z||q)&&!shared){document.body.innerHTML='<div class="wrap"><p class="alert" role="alert">This link could not be opened. Update your browser, or ask your agent to send the link again.</p></div>';return}
-/* Agent master link (?agent=): profile only, saved to this browser with Agent Setup unlocked. Client links win if both are present. */
+/* Agent master link (?agent=): profile only, saved to this browser; opens on Home with the menu unlocked. Client links win if both are present. */
 const AGENT_KEYS=['n','t','b','p','x','e','u','fu','h','l','c1','c2','v','ls','ut','pd'],pickAgent=d=>Object.fromEntries(AGENT_KEYS.filter(k=>d[k]!==undefined).map(k=>[k,d[k]]));
 if(!z&&!q&&Q.has('agent'))try{const t=Q.get('agent'),H=location.hash.slice(1),id=t+'#'+H;
  if(!t||t.length>MAXQ||!/^[\w-]+$/.test(t))throw 0;
@@ -65,8 +65,8 @@ if(!z&&!q&&Q.has('agent'))try{const t=Q.get('agent'),H=location.hash.slice(1),id
  /* reopening the same link must not undo later edits; a different profile asks first */
  if(seen!==id&&(!had||window.confirm('Load the profile for '+next.n+'? This replaces the hub details saved in this browser.'))){S=next;
   try{localStorage.setItem('hubDraft',JSON.stringify(S));localStorage.setItem('hubAgentLink',id)}catch(e){}}
- Q.set('view','setup');
- try{if(localStorage.getItem('hubAgentLink')===id)history.replaceState(null,'',location.pathname+'?view=setup')}catch(e){}
+ Q.delete('view');
+ try{if(localStorage.getItem('hubAgentLink')===id)history.replaceState(null,'',location.pathname)}catch(e){}
 }catch(e){window.alert('This Agent Master Link could not be opened. Ask for a new copy.')}
 if(!Array.isArray(S.v))S.v=fresh().v;{const fr=fresh();if(!Array.isArray(S.ls))S.ls=fr.ls;if(!Array.isArray(S.ut))S.ut=fr.ut;if(S.st==null)S.st=''}
 // Uploaded images travel after # (never sent to the web server, so no "URL too long" errors)
