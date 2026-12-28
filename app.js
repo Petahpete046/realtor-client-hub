@@ -199,9 +199,9 @@ input[type=checkbox]{width:22px;height:22px;flex:none}label:has(>input[type=chec
 /* Header, footer and tab title follow the agent's name. The untouched demo profile shows no name. */
 function brandName(){const who=str(S.n,80),demo=who==='Alex'&&['b','p','e'].every(k=>S[k]===AF.find(f=>f[0]===k)[2]),name=who&&!demo?who+' | Realtor Client Hub':'Realtor Client Hub';
  document.title=name;const b=document.querySelector('.brand');if(b){b.style.cssText='min-width:0;overflow-wrap:anywhere';b.lastChild.textContent=name}const f=document.querySelector('.hfoot strong');if(f)f.textContent=name}
-function hub(){brandName();roleRender();kb();theme();personalize();updateRender();refBuild();pdfRender();bar();road();dealRender();listings();result();icon();
+function hub(){brandName();roleRender();kb();theme();personalize();updateRender();refBuild();pdfRender();bar();road();dealRender();listings();result();icon();callRender();
  const book=safeUrl(S.u),bem=safeMail(S.e);
- $('head').innerHTML=logo()+avatar()+`<h1>${esc(S.n)}</h1><div>${esc(S.t)}</div><div>${esc(S.b)}</div><div class="row">${tel(S.p)?`<a class="btn sec" href="tel:${tel(S.p)}">Call</a>`:''}${tel(S.x)?`<a class="btn sec" href="sms:${tel(S.x)}">Text</a>`:''}${bem?emailA('sec','Email',bem,'Question for '+S.n,`Hi ${S.n},\n\n`):''}${book?`<a class="btn sec" href="${esc(book)}" target="_blank" rel="noopener noreferrer">Book Call</a>`:''}</div>`;
+ $('head').innerHTML=logo()+avatar()+`<h1>${esc(S.n)}</h1><div>${esc(S.t)}</div><div>${esc(S.b)}</div><div class="row">${tel(S.p)?`<a class="btn sec" href="tel:${tel(S.p)}" data-call>Call</a>`:''}${tel(S.x)?`<a class="btn sec" href="sms:${tel(S.x)}">Text</a>`:''}${bem?emailA('sec','Email',bem,'Question for '+S.n,`Hi ${S.n},\n\n`):''}${book?`<a class="btn sec" href="${esc(book)}" target="_blank" rel="noopener noreferrer">Book Call</a>`:''}</div>`;
  $('t2').innerHTML='<p class="nudge" style="grid-column:1/-1;margin:0;border-color:#B40101">Recommended local pros vetted by your agent — you are always free to choose any provider.</p>'+(seller()?[2,3]:[0,1,2,3]).map(i=>{const[n='',p='',m='',d='',ar='',w='']=S.v[i]||[],name=nm(n).replace(/^\s*(company|business|contact|name)\s*:\s*/i,''),info=[d||(name?VD[i]:''),ar].filter(Boolean).join(' • '),site=safeUrl(w);return`<div class="card"><small>${ROLES[i]}</small><h3><b>${esc(name)||'Ask your agent'}</b></h3>${info?`<p>${esc(info)}</p>`:''}<div class="row">${tel(p)?`<a class="btn pri" href="tel:${tel(p)}">Call</a>`:''}${safeMail(m)?emailA('sec','Email',safeMail(m),'Question from a client of '+S.n,'Hello,\n\n'):''}${site?`<a class="btn" href="${esc(site)}" target="_blank" rel="noopener noreferrer">Website</a>`:''}</div></div>`}).join('')+utils();
  $('foot').innerHTML=`© ${new Date().getFullYear()} ${esc(S.b)}. Equal Housing Opportunity.<br>Information and estimates are for general planning only and are not legal, tax, lending or financial advice. Confirm all figures with licensed professionals.`+'<p><button type="button" class="lnk" id="pol">Terms of Use &amp; Privacy Policy</button></p>'}
 
@@ -541,6 +541,47 @@ $('t4').addEventListener('click',e=>{const d=e.target.dataset,id=e.target.id;
  else if(d.del){const[k,i]=d.del.split('-');if(k==='tours'||k==='rep'){deal[k].splice(+i,1);saveDeal();dealLists()}}});
 $('t4').addEventListener('change',e=>{const k=e.target.dataset.sf;if(k!=null){deal.safe[k]=e.target.checked;saveDeal()}});
 if(!S.ct&&S.pf&&S.pf.s&&!S.pf.p)viewRole='s';applyPf();calc(S.pf&&S.pf.s&&!S.pf.p?4:0);tab(SV.t>=0&&SV.t<6?SV.t:0);
+/* Profile card sits first. Call offers "now" or "later"; a later time is saved on this device and sent by the client. */
+$('hub').prepend($('head'));
+const callEl=document.createElement('div');callEl.id='callbox';nextEl.after(callEl);
+const cmod=document.createElement('div');cmod.id='cmod';cmod.hidden=true;document.body.append(cmod);
+css.textContent+=`#cmod{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:21;display:grid;place-items:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}#cmod[hidden]{display:none}#cmod .mbox{width:100%;max-width:420px;box-sizing:border-box;color:#1E293B}#cmod .btn,#cmod button,#callbox .btn,#callbox button{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;box-sizing:border-box;margin-top:10px}#cmod .red{background:#B40101;border-color:#B40101;color:#fff}`;
+const TOPICS={b:['General Question','Property Tour / Showing','Offer / Contract Review','Closing Prep'],s:['General Question','Showing / Open House','Offer / Contract Review','Closing Prep']};
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)},clock=t=>{const[h,m]=t.split(':').map(Number);return(h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM')};
+const validCall=c=>c&&isDay(c.d)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(c.t),upcoming=c=>validCall(c)&&new Date(c.d+'T'+c.t)>Date.now()-18e5;
+const callKey=()=>ckey()+':call';let memCall={};
+function loadCall(){let c=memCall[callKey()];try{c=JSON.parse(localStorage.getItem(callKey()))||c}catch(e){}return upcoming(c)?c:null}
+function saveCall(c){memCall[callKey()]=c;try{c?localStorage.setItem(callKey(),JSON.stringify(c)):localStorage.removeItem(callKey())}catch(e){}}
+function sendLinks(c){const when=nice(c.d)+' at '+clock(c.t),body=`Hi ${S.n},${S.cn?' this is '+S.cn+'.':''} I'd like to schedule a call.\nDate: ${nice(c.d)}\nTime: ${clock(c.t)} (my local time)\nTopic: ${c.p}\nDoes that work for you?`,su='Call request: '+when+(S.cn?' from '+S.cn:''),text=tel(S.x),mail=safeMail(S.e);
+ return(text?`<a class="btn red" style="background:#B40101;color:#fff" href="${esc(smsHref(text,body))}">Send Time via Text</a>`:'')+(mail?emailA('sec','Send Time via Email',mail,su,body):'')+'<button type="button" data-ics>Add to Calendar (.ics)</button>'}
+function callRender(){const c=loadCall();callEl.innerHTML=c?`<div class="card" style="border-left:8px solid #B40101;background:#FEF2F2;color:#1E293B;overflow-wrap:anywhere"><h3>Your Scheduled Call</h3><b>${esc(nice(c.d))} at ${esc(clock(c.t))}</b><div>${esc(c.p)}</div><small>Saved on this device. Send it to ${esc(S.n)} and wait for a reply to confirm.</small>${sendLinks(c)}<button type="button" data-rm>Remove</button></div>`:''}
+function callIcs(c){const f=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'00',a0=new Date(c.d+'T'+c.t),t=x=>String(x).replace(/[\\;,]/g,'\\$&').replace(/[\r\n]+/g,' ');
+ const url=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Realtor Client Hub//EN','BEGIN:VEVENT','UID:call-'+f(a0)+'@realtor-client-hub','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+f(a0),'DTEND:'+f(new Date(+a0+18e5)),'SUMMARY:'+t('Call with '+S.n+': '+c.p),'DESCRIPTION:'+t('Requested time. Confirm with your agent. '+(tel(S.p)||'')),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Call reminder','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')],{type:'text/calendar;charset=utf-8'})),a=document.createElement('a');
+ a.href=url;a.download='call-reminder.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)}
+const shut=()=>{cmod.hidden=true;cmod.innerHTML=''},show=(title,html)=>{cmod.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="ct"><h2 id="ct">${esc(title)}</h2>${html}<button type="button" data-close>Close</button></div>`;cmod.hidden=false;cmod.querySelector('a,input,button').focus()};
+function openCall(){const book=safeUrl(S.u);show('Talk with '+S.n,`<a class="btn red" style="background:#B40101;color:#fff" href="tel:${tel(S.p)}">Call Now</a>`+(book?`<a class="btn" href="${esc(book)}" target="_blank" rel="noopener noreferrer" data-book>Book a Call Later</a>`:'<button type="button" data-later>Book a Call Later</button>'))}
+function picker(){show('Book a Call Later',`<label>Date<input type="date" id="cd" min="${today()}"></label><label>Time<input type="time" id="cti"></label><label>Call topic<select id="ctp">${TOPICS[seller()?'s':'b'].map(x=>`<option>${esc(x)}</option>`).join('')}</select></label><p id="cerr" role="alert" style="color:#B40101;margin:8px 0 0"></p><button type="button" class="red" data-ok>Confirm &amp; Notify Agent</button>`)}
+$('head').addEventListener('click',e=>{if(!e.target.closest('[data-call]'))return;e.preventDefault();openCall()});
+for(const el of[cmod,callEl])el.addEventListener('click',e=>{const t=e.target,has=k=>t.closest('['+k+']');
+ if(t===cmod||has('data-close')||has('data-book'))return void setTimeout(shut);
+ if(has('data-later'))return picker();
+ if(has('data-ics')){const c=loadCall();if(c)callIcs(c);return}
+ if(has('data-rm')){saveCall(null);return callRender()}
+ if(has('data-ok')){const c={d:$('cd').value,t:$('cti').value,p:$('ctp').value};
+  if(!upcoming(c)||new Date(c.d+'T'+c.t)<Date.now()){$('cerr').textContent='Choose a date and time in the future.';return}
+  saveCall(c);callRender();show('One more step',`<p>Saved on this device. <b>${esc(S.n)} has not been notified yet.</b> Send the time below.</p>`+sendLinks(c))}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!cmod.hidden)shut()});
+/* Agent's own call log: typed in by the agent, kept in this browser, never part of any link. */
+const logBox=document.createElement('div');logBox.id='calllog';$('fAgent').after(logBox);
+let calls=[];try{calls=(JSON.parse(localStorage.getItem('hubCallLog'))||[]).filter(validCall)}catch(e){}
+logBox.innerHTML=`<h3>Scheduled Calls Log</h3><small>Add times clients send you. Saved in this browser only.</small><div class="grid"><label>Client name<input id="ln" maxlength="60"></label><label>Date<input type="date" id="ld"></label><label>Time<input type="time" id="lt"></label><label>Topic<input id="lp" maxlength="80"></label></div><button type="button" id="ladd">Add to log</button><p id="lmsg" role="status"></p><div id="llist"></div>`;
+function logRender(){calls.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));const L=calls.map((c,i)=>[c,i]).filter(([c])=>upcoming(c));
+ $('llist').innerHTML=L.length?L.map(([c,i])=>`<div style="border-left:3px solid #B40101;padding-left:10px;margin-bottom:10px;overflow-wrap:anywhere"><b>${esc(nice(c.d))} at ${esc(clock(c.t))}</b><div>${esc(c.n)}${c.p?' • '+esc(c.p):''}</div><button type="button" data-del="${i}">Delete</button></div>`).join(''):'<small>No upcoming calls.</small>'}
+logBox.addEventListener('click',e=>{const t=e.target,del=t.dataset.del;
+ if(t.id==='ladd'){const c={n:str($('ln').value,60),d:$('ld').value,t:$('lt').value,p:str($('lp').value,80)};if(!c.n||!upcoming(c)){$('lmsg').textContent='Enter a name and an upcoming date and time.';return}calls.push(c);for(const k of['ln','ld','lt','lp'])$(k).value=''}
+ else if(del!=null)calls.splice(+del,1);else return;
+ $('lmsg').textContent='';try{localStorage.setItem('hubCallLog',JSON.stringify(calls))}catch(x){$('lmsg').textContent='This browser could not save the log.'}logRender()});
+logRender();
 if(shared){hub();for(const id of['burger','veil','drawer'])$(id).remove();document.querySelector('.top').style.marginBottom='12px';$('setup').remove();$('kits').remove();$('stick').remove();$('home').remove();$('clientSlot').append($('hub'))}else{form();update();const vw=Q.get('view');mode(vw==='client'?'preview':vw==='setup'||vw==='kits'?vw:'home')}
 
 document.addEventListener('error',e=>{const el=e.target;if(!el||el.tagName!=='IMG')return;if(el.classList.contains('logo'))el.remove();else if(el.closest('.av'))el.replaceWith(document.createTextNode(el.dataset.i||''))},true);
