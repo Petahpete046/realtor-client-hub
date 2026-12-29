@@ -615,12 +615,13 @@ function switchTo(f){openFile(f);form();update();tab(0);$('phone').scrollTop=0;s
 fileBar.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-hide'))return showFiles(false);saveFile();
  if(b.hasAttribute('data-new')){const k='c'+Date.now().toString(36),f={k,c:{id:Math.random().toString(36).slice(2,8)}};files.push(f);switchTo(f)}
  else if(b.dataset.file!==active){const f=files.find(x=>x.k===b.dataset.file);if(f)switchTo(f)}};
-/* Client Files stays hidden until it is opened from the menu */
-const mF=document.createElement('button');mF.type='button';mF.id='mF';mF.textContent='Client Files';
-const showFiles=o=>{fileBar.hidden=!o;mF.className=o?'on':'';mF.setAttribute('aria-expanded',o);if(!o)scrollTo(0,0)};
-mF.onclick=()=>{const open=!fileBar.hidden&&!$('setup').hidden;if($('setup').hidden)mode('setup');menu(false);showFiles(!open);scrollTo(0,0)};
+/* Client Files stays hidden until it is opened from the button at the top right of Agent Setup */
+const mF=document.createElement('button');mF.type='button';mF.id='mF';mF.className='sec';mF.textContent='Client Files';mF.setAttribute('aria-controls','clientfiles');
+const mFRow=document.createElement('div');mFRow.style.cssText='grid-column:1/-1;order:-1;display:flex;justify-content:flex-end;margin-top:12px';mFRow.append(mF);
+const showFiles=o=>{fileBar.hidden=!o;mF.className=o?'sec on':'sec';mF.setAttribute('aria-expanded',o);};
+mF.onclick=()=>showFiles(fileBar.hidden);
 for(const id of['mH','mS','mC','mK','goPrev'])$(id).addEventListener('click',()=>showFiles(false));
-if(!shared){$('mS').after(mF);showFiles(false);$('setup').firstElementChild.prepend(fileBar);const d=stored();
+if(!shared){$('setup').append(mFRow);showFiles(false);$('setup').firstElementChild.prepend(fileBar);const d=stored();
  if(d&&d.list.length){files=d.list.filter(f=>f&&typeof f.k==='string'&&f.c);const f=files.find(x=>x.k===d.active)||files[0];if(f)openFile(f)}
  /* first visit after this update: the details already saved become the first client file */
  if(!files.length){files=[snap()];saveFile()}
