@@ -599,7 +599,7 @@ const snap=()=>({k:active,c:Object.fromEntries(CF.filter(k=>S[k]!==undefined).ma
 function saveFile(){if(shared||!files.length)return;const d=stored(),m=new Map(files.map(f=>[f.k,f]));if(d)d.list.forEach(f=>m.set(f.k,f));
  m.set(active,JSON.parse(JSON.stringify(snap())));files=[...m.values()];
  try{localStorage.setItem('hubClients',JSON.stringify({active,list:files}))}catch(e){$('msg').textContent='This browser could not save the client file.'}drawFiles()}
-function drawFiles(){const h='<h2>Client files</h2><div class="row">'+files.map((f,i)=>`<button type="button" data-file="${esc(f.k)}" class="${f.k===active?'on':''}" aria-pressed="${f.k===active}" style="overflow-wrap:anywhere">${esc(str(f.c.cn,80)||'Client '+(i+1))} · ${f.c.ct==='s'?'Seller':'Buyer'}</button>`).join('')+'<button type="button" class="sec" data-new style="font-weight:700">+ New Client</button></div><small>Each client is saved separately in this browser. Tap a name to switch.</small>';
+function drawFiles(){const h='<h2>Client files</h2><div class="row">'+files.map((f,i)=>`<button type="button" data-file="${esc(f.k)}" class="${f.k===active?'on':''}" aria-pressed="${f.k===active}" style="overflow-wrap:anywhere">${esc(str(f.c.cn,80)||'Client '+(i+1))} · ${f.c.ct==='s'?'Seller':'Buyer'}</button>`).join('')+'<button type="button" class="sec" data-new style="font-weight:700">+ New Client</button></div><small>Each client is saved separately in this browser. Tap a name to switch.</small><div class="row"><button type="button" data-hide>Close Client Files</button></div>';
  if(h!==barHtml)fileBar.innerHTML=barHtml=h}
 /* load one file into the app, starting from clean defaults so nothing carries over */
 function openFile(f){active=f.k;FILE_KEY=active==='c1'?'':':'+active;
@@ -612,10 +612,15 @@ function openFile(f){active=f.k;FILE_KEY=active==='c1'?'':':'+active;
  for(const id of['pfl','link','ln','ld','lt','lp'])$(id).value='';$('msg').textContent=$('lmsg').textContent='';shut();
  calc(Number.isInteger(f.cur)&&C[f.cur]?f.cur:seller()?4:0)}
 function switchTo(f){openFile(f);form();update();tab(0);$('phone').scrollTop=0;scrollTo(0,0)}
-fileBar.onclick=e=>{const b=e.target.closest('button');if(!b)return;saveFile();
+fileBar.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-hide'))return showFiles(false);saveFile();
  if(b.hasAttribute('data-new')){const k='c'+Date.now().toString(36),f={k,c:{id:Math.random().toString(36).slice(2,8)}};files.push(f);switchTo(f)}
  else if(b.dataset.file!==active){const f=files.find(x=>x.k===b.dataset.file);if(f)switchTo(f)}};
-if(!shared){$('setup').firstElementChild.prepend(fileBar);const d=stored();
+/* Client Files stays hidden until it is opened from the menu */
+const mF=document.createElement('button');mF.type='button';mF.id='mF';mF.textContent='Client Files';
+const showFiles=o=>{fileBar.hidden=!o;mF.className=o?'on':'';mF.setAttribute('aria-expanded',o);if(!o)scrollTo(0,0)};
+mF.onclick=()=>{const open=!fileBar.hidden&&!$('setup').hidden;if($('setup').hidden)mode('setup');menu(false);showFiles(!open);scrollTo(0,0)};
+for(const id of['mH','mS','mC','mK','goPrev'])$(id).addEventListener('click',()=>showFiles(false));
+if(!shared){$('mS').after(mF);showFiles(false);$('setup').firstElementChild.prepend(fileBar);const d=stored();
  if(d&&d.list.length){files=d.list.filter(f=>f&&typeof f.k==='string'&&f.c);const f=files.find(x=>x.k===d.active)||files[0];if(f)openFile(f)}
  /* first visit after this update: the details already saved become the first client file */
  if(!files.length){files=[snap()];saveFile()}
