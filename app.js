@@ -50,7 +50,7 @@ function clean(d,F){if(!d||typeof d!=='object'||Array.isArray(d))return F;const 
  if(Array.isArray(d.ck))o.ck=d.ck.filter(n=>Number.isInteger(n)&&n>=0&&n<12).slice(0,12);
  if(d.pf&&typeof d.pf==='object'){const n=x=>typeof x==='number'&&isFinite(x)&&x>0&&x<=1e8?x:0;o.pf={p:n(d.pf.p),s:n(d.pf.s),o:n(d.pf.o)}}
  return o}
-let S=fresh(),shared=false,viewRole=null;
+let S=fresh(),shared=false,viewRole=null,FILE_KEY='';
 const slug=()=>[S.n,S.cn,S.pa,seller()?'s':'b',S.id].map(x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')).join(':');
 const locked=()=>shared&&!!(S.fu||S.ct||S.cn||S.pa||S.pp||S.tl||S.wm||(S.up||[]).length);
 const seller=()=>(locked()?S.ct:viewRole??S.ct)==='s';
@@ -125,6 +125,7 @@ const C=[
 ];
 /* dpm: which down payment box was edited last; om/tm: fee unit */
 const CC={price:450000,dp:10,dd:45000,dpm:'p',orig:1,om:'p',appr:650,title:1,tm:'p',taxr:1.1,taxm:6,ins:1800,insm:12,cred:0};
+const CC0={...CC};
 function ccMath(){const P=CC.price,down=CC.dpm==='p'?P*CC.dp/100:Math.min(CC.dd,P),loan=Math.max(0,P-down),orig=CC.om==='p'?loan*CC.orig/100:CC.orig,title=CC.tm==='p'?P*CC.title/100:CC.title,close=orig+CC.appr+title,tax=P*CC.taxr/100*CC.taxm/12,ins=CC.ins*CC.insm/12,pre=tax+ins,cred=Math.min(CC.cred,close+pre);
  return{P,down,loan,orig,title,close,tax,ins,pre,cred,total:down+close+pre-cred}}
 const ccRows=m=>[['1. Down payment',money(m.down)],['2. Estimated closing costs',money(m.close)],['   Lender origination and fees',money(m.orig)],['   Appraisal and credit report',money(CC.appr)],['   Title, escrow and settlement',money(m.title)],['3. Prepaid items',money(m.pre)],['   Property taxes ('+CC.taxm+' months)',money(m.tax)],['   Homeowners insurance ('+CC.insm+' months)',money(m.ins)],['4. Less seller credits',money(-m.cred)],['5. Total estimated cash needed at closing',money(m.total)]];
@@ -222,14 +223,10 @@ function status(k){const el=document.querySelector(`[data-badge="${k}"]`),u=Stri
  const show=ok=>{if(String(S[k]||'').trim()!==u)return;el.textContent=ok?'Image loaded ✓':'Invalid image link — must be a direct .jpg/.png URL';el.style.color=ok?'#047857':'#B91C1C'};
  if(!u){el.textContent='';return}if(!safeImg(u))return show(false);
  const im=new Image();im.onload=()=>show(true);im.onerror=()=>show(false);im.src=u}
-function update(){hub();status('h');status('l');try{localStorage.setItem('hubDraft',JSON.stringify(S))}catch(e){}return refresh()}
+function update(){hub();status('h');status('l');try{localStorage.setItem('hubDraft',JSON.stringify(S))}catch(e){}saveFile();return refresh()}
 /* a new name or role is a new client: fresh saved state and no carried-over ticks */
 const newId=()=>{S.id=Math.random().toString(36).slice(2,8);delete S.ck};
 $('setup').addEventListener('change',e=>{const a=e.target.dataset.a;if(a==='cn'||a==='ct'){if(a==='ct')S.ct=e.target.value;newId();$('fDone').innerHTML=doneBoxes();update()}});
-const nc=document.createElement('button');nc.type='button';nc.className='pri';nc.textContent='Start new client';$('setup').firstElementChild.prepend(nc);
-nc.onclick=()=>{if(!nc.dataset.sure){nc.dataset.sure=1;nc.textContent='Tap again to clear all client details';return}
- for(const k of['cn','pa','pp','tl','wm','nx','up','of','st','sv','kd','cl','ck','pf','fu'])delete S[k];S.st='';newId();for(const id of['pfp','pfs','pfo','pfl'])$(id).value='';
- delete nc.dataset.sure;nc.textContent='Start new client';form();update()};
 $('setup').addEventListener('input',e=>{const i=e.target.dataset.ga;if(i==null)return;(S.pd[i]=S.pd[i]||['','',''])[2]=e.target.value;update()});
 $('setup').addEventListener('input',e=>{const k=e.target.dataset.vx;if(!k)return;const[i,j]=k.split('-').map(Number),r=S.v[i]=S.v[i]||['','',''];for(let n=0;n<6;n++)r[n]=r[n]||'';r[j]=j===5?normUrl(e.target.value):e.target.value;if(j===3)r[4]='';update()});
 $('setup').addEventListener('input',e=>{const k=e.target.dataset.svc;if(!k)return;const[i,j]=k.split('-').map(Number),r=S.v[i]=S.v[i]||['','',''];for(let n=0;n<6;n++)r[n]=r[n]||'';const m=(r[6]||0)^0,bit=1<<j;r[6]=String(e.target.checked?m|bit:m&~bit);if(r[6]==='0')r[6]='';update()});
@@ -427,7 +424,7 @@ $('setup').addEventListener('input',e=>{const{kd,cd,cl}=e.target.dataset;
 $('setup').addEventListener('click',e=>{if(e.target.dataset.clrk==null)return;delete S.kd;delete S.ck;delete S.cl;extra();update()});
 const pre=(i,j)=>(S.of&&S.of[i]&&S.of[i][j])||'';
 /* client edits stay on this device, kept separate for each client and property */
-const okey=()=>'hubOffers:'+location.pathname+':'+[S.n,S.cn,S.pa].map(x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')).join(':');
+const okey=()=>'hubOffers:'+location.pathname+':'+[S.n,S.cn,S.pa].map(x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')).join(':')+FILE_KEY;
 let OE={},ofOpen=null,ofType;
 const loadOf=()=>{try{const d=JSON.parse(localStorage.getItem(okey())||'{}');OE=d&&typeof d==='object'?d:{}}catch(e){OE={}}},saveOf=()=>{try{localStorage.setItem(okey(),JSON.stringify(OE))}catch(e){}};
 const ov=(i,j)=>Object.prototype.hasOwnProperty.call(OE,i+'-'+j)?str(OE[i+'-'+j],60):pre(i,j);
@@ -489,7 +486,7 @@ const MOVE=['Schedule moving company or truck rental','Set up and transfer utili
 const HOMEB=['Confirm active homeowners insurance policy and binder','Re-key exterior locks and update smart home / garage codes','Save final Closing Disclosure (CD), deed and title policy in a safe place','File for Homestead Property Tax Exemption (where applicable)','Test smoke / CO detectors and locate main water and electrical shutoffs'];
 const HOMES=['Keep homeowners insurance active until the sale has closed and recorded, then cancel','Hand over keys, garage remotes and smart home access','Save the final Closing Disclosure or settlement statement for your taxes','Confirm your mortgage payoff and watch for any escrow refund','Ask a tax professional about reporting the sale'];
 const mvGroups=()=>[['Moving & Setup',MOVE,'m'],[seller()?'Post-Closing Seller Essentials':'Post-Closing Homeowner Essentials',seller()?HOMES:HOMEB,'h']];
-const mkey=()=>'hubMove:'+location.pathname+':'+[S.n,S.cn,S.pa,seller()?'s':'b'].map(x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')).join(':');
+const mkey=()=>'hubMove:'+location.pathname+':'+[S.n,S.cn,S.pa,seller()?'s':'b'].map(x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')).join(':')+FILE_KEY;
 let MV={done:{},own:[]},mvOpen=null,mvWas;
 function loadMv(){try{const d=JSON.parse(localStorage.getItem(mkey())||'{}')||{};MV={done:d.done&&typeof d.done==='object'?d.done:{},own:(Array.isArray(d.own)?d.own:[]).slice(0,30).map(x=>({t:str(x&&x.t,120),d:!!(x&&x.d)})).filter(x=>x.t)}}catch(e){MV={done:{},own:[]}}}
 const saveMv=()=>{try{localStorage.setItem(mkey(),JSON.stringify(MV))}catch(e){}};
@@ -592,6 +589,38 @@ logBox.addEventListener('click',e=>{const t=e.target,del=t.dataset.del;
  else if(del!=null)calls.splice(+del,1);else return;
  $('lmsg').textContent='';try{localStorage.setItem('hubCallLog',JSON.stringify(calls))}catch(x){$('lmsg').textContent='This browser could not save the log.'}logRender()});
 logRender();
+/* Client files: each client's details and calculator entries are kept separately in this browser.
+   Agent profile, colors, vendors, listings, utilities and PDFs stay shared across all clients. */
+const CF=['id','cn','ct','pa','pp','tl','wm','nx','up','of','st','sv','kd','cl','ck','pf','fu'],PFI=['pfp','pfs','pfo'];
+let files=[],active='c1',barHtml='';
+const fileBar=document.createElement('div');fileBar.id='clientfiles';fileBar.className='card';
+const stored=()=>{try{const d=JSON.parse(localStorage.getItem('hubClients'));return d&&Array.isArray(d.list)?d:null}catch(e){return null}};
+const snap=()=>({k:active,c:Object.fromEntries(CF.filter(k=>S[k]!==undefined).map(k=>[k,S[k]])),pf:PFI.map(i=>$(i).value),v:V,cc:CC,cur});
+function saveFile(){if(shared||!files.length)return;const d=stored(),m=new Map(files.map(f=>[f.k,f]));if(d)d.list.forEach(f=>m.set(f.k,f));
+ m.set(active,JSON.parse(JSON.stringify(snap())));files=[...m.values()];
+ try{localStorage.setItem('hubClients',JSON.stringify({active,list:files}))}catch(e){$('msg').textContent='This browser could not save the client file.'}drawFiles()}
+function drawFiles(){const h='<h2>Client files</h2><div class="row">'+files.map((f,i)=>`<button type="button" data-file="${esc(f.k)}" class="${f.k===active?'on':''}" aria-pressed="${f.k===active}" style="overflow-wrap:anywhere">${esc(str(f.c.cn,80)||'Client '+(i+1))} · ${f.c.ct==='s'?'Seller':'Buyer'}</button>`).join('')+'<button type="button" class="sec" data-new style="font-weight:700">+ New Client</button></div><small>Each client is saved separately in this browser. Tap a name to switch.</small>';
+ if(h!==barHtml)fileBar.innerHTML=barHtml=h}
+/* load one file into the app, starting from clean defaults so nothing carries over */
+function openFile(f){active=f.k;FILE_KEY=active==='c1'?'':':'+active;
+ const c=clean({...f.c,e:''},{});delete c.e;delete c.u;for(const k of CF)delete S[k];Object.assign(S,c);S.st=S.st||'';
+ viewRole=null;kf='';curR='Maybe';ofOpen=null;ofType=undefined;mvOpen=null;mvWas=undefined;
+ V.forEach((v,i)=>{for(const x of C[i][2]){const n=f.v?.[i]?.[x[0]];v[x[0]]=Number.isFinite(n)?n:x[5]}});
+ for(const k in CC0)CC[k]=typeof f.cc?.[k]===typeof CC0[k]?f.cc[k]:CC0[k];
+ PK=(seller()?'s':'b')+'|'+(S.pp||'');
+ PFI.forEach((id,j)=>{const el=$(id);el.value=str(f.pf?.[j],20);el.classList.remove('bad');el.parentNode.querySelectorAll('.err').forEach(x=>x.textContent='')});
+ for(const id of['pfl','link','ln','ld','lt','lp'])$(id).value='';$('msg').textContent=$('lmsg').textContent='';shut();
+ calc(Number.isInteger(f.cur)&&C[f.cur]?f.cur:seller()?4:0)}
+function switchTo(f){openFile(f);form();update();tab(0);$('phone').scrollTop=0;scrollTo(0,0)}
+fileBar.onclick=e=>{const b=e.target.closest('button');if(!b)return;saveFile();
+ if(b.hasAttribute('data-new')){const k='c'+Date.now().toString(36),f={k,c:{id:Math.random().toString(36).slice(2,8)}};files.push(f);switchTo(f)}
+ else if(b.dataset.file!==active){const f=files.find(x=>x.k===b.dataset.file);if(f)switchTo(f)}};
+if(!shared){$('setup').firstElementChild.prepend(fileBar);const d=stored();
+ if(d&&d.list.length){files=d.list.filter(f=>f&&typeof f.k==='string'&&f.c);const f=files.find(x=>x.k===d.active)||files[0];if(f)openFile(f)}
+ /* first visit after this update: the details already saved become the first client file */
+ if(!files.length){files=[snap()];saveFile()}
+ for(const ev of['input','change','click'])$('hub').addEventListener(ev,saveFile);
+ PFI.forEach(id=>$(id).addEventListener('input',saveFile))}
 if(shared){hub();for(const id of['burger','veil','drawer'])$(id).remove();document.querySelector('.top').style.marginBottom='12px';$('setup').remove();$('kits').remove();$('stick').remove();$('home').remove();$('clientSlot').append($('hub'))}else{form();update();const vw=Q.get('view');mode(vw==='client'?'preview':vw==='setup'||vw==='kits'?vw:'home')}
 
 document.addEventListener('error',e=>{const el=e.target;if(!el||el.tagName!=='IMG')return;if(el.classList.contains('logo'))el.remove();else if(el.closest('.av'))el.replaceWith(document.createTextNode(el.dataset.i||''))},true);
