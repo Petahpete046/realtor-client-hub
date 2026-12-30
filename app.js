@@ -581,11 +581,13 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!cmod.hidden)shut()});
 /* Agent's own call log: typed in by the agent, kept in this browser, never part of any link. */
 const logBox=document.createElement('div');logBox.id='calllog';$('fAgent').after(logBox);
 let calls=[];try{calls=(JSON.parse(localStorage.getItem('hubCallLog'))||[]).filter(validCall)}catch(e){}
-logBox.innerHTML=`<h3>Scheduled Calls Log</h3><small>Add times clients send you. Saved in this browser only.</small><div class="grid"><label>Client name<input id="ln" maxlength="60"></label><label>Date<input type="date" id="ld"></label><label>Time<input type="time" id="lt"></label><label>Topic<input id="lp" maxlength="80"></label></div><button type="button" id="ladd">Add to log</button><p id="lmsg" role="status"></p><div id="llist"></div>`;
-function logRender(){calls.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));const L=calls.map((c,i)=>[c,i]).filter(([c])=>upcoming(c));
- $('llist').innerHTML=L.length?L.map(([c,i])=>`<div style="border-left:3px solid #B40101;padding-left:10px;margin-bottom:10px;overflow-wrap:anywhere"><b>${esc(nice(c.d))} at ${esc(clock(c.t))}</b><div>${esc(c.n)}${c.p?' • '+esc(c.p):''}</div><button type="button" data-del="${i}">Delete</button></div>`).join(''):'<small>No upcoming calls.</small>'}
+logBox.innerHTML=`<h3>Scheduled Calls Log</h3><small>Add times clients send you. Saved in this browser only.</small><div class="grid"><label>Date<input type="date" id="ld"></label><label>Time<input type="time" id="lt"></label><label>Topic<input id="lp" maxlength="80"></label></div><button type="button" id="ladd">Add to log</button><p id="lmsg" role="status"></p><div id="llist"></div>`;
+/* each call belongs to the client file that was open when it was added */
+let callFile='c1';
+function logRender(){calls.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));const L=calls.map((c,i)=>[c,i]).filter(([c])=>upcoming(c)&&(c.k||'c1')===callFile);
+ $('llist').innerHTML=L.length?L.map(([c,i])=>`<div style="border-left:3px solid #B40101;padding-left:10px;margin-bottom:10px;overflow-wrap:anywhere"><b>${esc(nice(c.d))} at ${esc(clock(c.t))}</b><div>${esc([c.x?c.n:'',c.p].filter(Boolean).join(' • '))}</div><button type="button" data-del="${i}">Delete</button></div>`).join(''):'<small>No upcoming calls.</small>'}
 logBox.addEventListener('click',e=>{const t=e.target,del=t.dataset.del;
- if(t.id==='ladd'){const c={n:str($('ln').value,60),d:$('ld').value,t:$('lt').value,p:str($('lp').value,80)};if(!c.n||!upcoming(c)){$('lmsg').textContent='Enter a name and an upcoming date and time.';return}calls.push(c);for(const k of['ln','ld','lt','lp'])$(k).value=''}
+ if(t.id==='ladd'){const c={k:callFile,d:$('ld').value,t:$('lt').value,p:str($('lp').value,80)};if(!upcoming(c)){$('lmsg').textContent='Enter an upcoming date and time.';return}calls.push(c);for(const k of['ld','lt','lp'])$(k).value=''}
  else if(del!=null)calls.splice(+del,1);else return;
  $('lmsg').textContent='';try{localStorage.setItem('hubCallLog',JSON.stringify(calls))}catch(x){$('lmsg').textContent='This browser could not save the log.'}logRender()});
 logRender();
@@ -609,9 +611,9 @@ function openFile(f){active=f.k;FILE_KEY=active==='c1'?'':':'+active;
  for(const k in CC0)CC[k]=typeof f.cc?.[k]===typeof CC0[k]?f.cc[k]:CC0[k];
  PK=(seller()?'s':'b')+'|'+(S.pp||'');
  PFI.forEach((id,j)=>{const el=$(id);el.value=str(f.pf?.[j],20);el.classList.remove('bad');el.parentNode.querySelectorAll('.err').forEach(x=>x.textContent='')});
- for(const id of['pfl','link','ln','ld','lt','lp'])$(id).value='';$('msg').textContent=$('lmsg').textContent='';shut();
+ for(const id of['pfl','link','ld','lt','lp'])$(id).value='';$('msg').textContent=$('lmsg').textContent='';shut();
  calc(Number.isInteger(f.cur)&&C[f.cur]?f.cur:seller()?4:0)}
-function switchTo(f){openFile(f);form();update();tab(0);$('phone').scrollTop=0;scrollTo(0,0)}
+function switchTo(f){openFile(f);callFile=active;logRender();form();update();tab(0);$('phone').scrollTop=0;scrollTo(0,0)}
 fileBar.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-hide'))return showFiles(false);saveFile();
  if(b.hasAttribute('data-new')){const k='c'+Date.now().toString(36),f={k,c:{id:Math.random().toString(36).slice(2,8)}};files.push(f);switchTo(f)}
  else if(b.dataset.file!==active){const f=files.find(x=>x.k===b.dataset.file);if(f)switchTo(f)}};
@@ -625,6 +627,11 @@ if(!shared){$('setup').append(mFRow);showFiles(false);$('setup').firstElementChi
  if(d&&d.list.length){files=d.list.filter(f=>f&&typeof f.k==='string'&&f.c);const f=files.find(x=>x.k===d.active)||files[0];if(f)openFile(f)}
  /* first visit after this update: the details already saved become the first client file */
  if(!files.length){files=[snap()];saveFile()}
+ /* calls saved with a typed name move to the matching client file, or the first one (name kept) */
+ const nm=v=>String(v||'').trim().toLowerCase();let moved=false;
+ for(const c of calls)if(!c.k){const f=files.find(f=>nm(f.c.cn)&&nm(f.c.cn)===nm(c.n));c.k=(f||files[0]).k;if(!f)c.x=1;moved=true}
+ if(moved)try{localStorage.setItem('hubCallLog',JSON.stringify(calls))}catch(e){}
+ callFile=active;logRender();
  for(const ev of['input','change','click'])$('hub').addEventListener(ev,saveFile);
  PFI.forEach(id=>$(id).addEventListener('input',saveFile))}
 if(shared){hub();for(const id of['burger','veil','drawer'])$(id).remove();document.querySelector('.top').style.marginBottom='12px';$('setup').remove();$('kits').remove();$('stick').remove();$('home').remove();$('clientSlot').append($('hub'))}else{form();update();const vw=Q.get('view');mode(vw==='client'?'preview':vw==='setup'||vw==='kits'?vw:'home')}
