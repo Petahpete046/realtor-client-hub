@@ -39,7 +39,7 @@ function clean(d,F){if(!d||typeof d!=='object'||Array.isArray(d))return F;const 
  else if(Object.keys(d).length){o.e=safeMail(d.u);if(!has('u'))o.u=''}
  if(has('h'))o.h=safeImg(d.h);if(has('l'))o.l=safeImg(d.l);
  if(has('c1'))o.c1=hx6(d.c1)?d.c1:F.c1;if(has('c2'))o.c2=hx6(d.c2)?d.c2:F.c2;if(has('st'))o.st=/^[1-6]$/.test(String(d.st))?String(d.st):'';
- if(Array.isArray(d.of))o.of=[0,1,2].map(i=>OFL.map((f,j)=>str(Array.isArray(d.of[i])?d.of[i][j]:'',60)));if(d.sv===2)o.sv=2;if(has('id'))o.id=str(d.id,12);if(has('nx'))o.nx=str(d.nx,120);if(Array.isArray(d.up))o.up=d.up.slice(0,10).map(u=>Array.isArray(u)?[isDay(u[0])?u[0]:'',str(u[1],60),str(u[2],160)]:['','','']).filter(u=>u[0]&&u[1]);if(has('cn'))o.cn=str(d.cn,80);if(has('ct'))o.ct=d.ct==='s'?'s':'b';if(has('tl'))o.tl=str(d.tl,60);if(has('wm'))o.wm=str(String(d.wm).replace(/\s+/g,' '),400);if(has('pa'))o.pa=str(d.pa,120);if(has('pp'))o.pp=str(d.pp,20);
+ if(Array.isArray(d.fl))o.fl=d.fl.slice(0,12).map(r=>[str(Array.isArray(r)?r[0]:'',60),str(Array.isArray(r)?r[1]:'',1000)]);if(Array.isArray(d.of))o.of=[0,1,2].map(i=>OFL.map((f,j)=>str(Array.isArray(d.of[i])?d.of[i][j]:'',60)));if(d.sv===2)o.sv=2;if(has('id'))o.id=str(d.id,12);if(has('nx'))o.nx=str(d.nx,120);if(Array.isArray(d.up))o.up=d.up.slice(0,10).map(u=>Array.isArray(u)?[isDay(u[0])?u[0]:'',str(u[1],60),str(u[2],160)]:['','','']).filter(u=>u[0]&&u[1]);if(has('cn'))o.cn=str(d.cn,80);if(has('ct'))o.ct=d.ct==='s'?'s':'b';if(has('tl'))o.tl=str(d.tl,60);if(has('wm'))o.wm=str(String(d.wm).replace(/\s+/g,' '),400);if(has('pa'))o.pa=str(d.pa,120);if(has('pp'))o.pp=str(d.pp,20);
  if(has('v'))o.v=ROLES.map((r,i)=>{const a=sub('v',i);/* older links had a separate service line and area: both now live in the note */
   const m=(parseInt(a[6],10)||0)&31;return[nm(a[0]),safeTel(a[1]),safeMail(a[2]),[str(a[3],90),str(a[4],60)].filter(Boolean).join(' • '),'',safeUrl(a[5]),m?String(m):'']});
  if(has('ls'))o.ls=[0,1,2].map(i=>{const a=sub('ls',i);return[str(a[0],120),str(a[1],30),['Active','Under Contract','Just Sold'].includes(a[2])?a[2]:'Active',safeUrl(a[3])]});
@@ -52,7 +52,7 @@ function clean(d,F){if(!d||typeof d!=='object'||Array.isArray(d))return F;const 
  return o}
 let S=fresh(),shared=false,viewRole=null,FILE_KEY='';
 const slug=()=>[S.n,S.cn,S.pa,seller()?'s':'b',S.id].map(x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')).join(':');
-const locked=()=>shared&&!!(S.fu||S.ct||S.cn||S.pa||S.pp||S.tl||S.wm||(S.up||[]).length);
+const locked=()=>shared&&!!(S.fu||(S.fl||[]).length||S.ct||S.cn||S.pa||S.pp||S.tl||S.wm||(S.up||[]).length);
 const seller=()=>(locked()?S.ct:viewRole??S.ct)==='s';
 /* ?z= is deflate-compressed; ?d= (plain base64) links keep working */
 const Q=new URLSearchParams(location.search),z=Q.get('z'),q=Q.get('d');
@@ -84,9 +84,9 @@ const pic=u=>safeImg(u);
 /* Store only what differs from the defaults. A blanked field stays as '' so the default does not come back. */
 function compact(o){const F=fresh(),out={},trim=r=>{let n=r.length;while(n&&!r[n-1])n--;return r.slice(0,n)};
  for(const[k,v]of Object.entries(o)){if(k!=='e'&&(JSON.stringify(v)===JSON.stringify(F[k])||(v===''&&!F[k])))continue;out[k]=['v','ls','ut'].includes(k)?v.map(trim):v}return out}
-function parts(photos,pf){const o={...S,h:String(S.h||'').trim(),l:String(S.l||'').trim()},x=[];if(!(o.ls||[]).some(l=>l&&l[0]))delete o.ls;if(!(o.ut||[]).some(u=>u&&u[0]))delete o.ut;if(!o.st)delete o.st;if(!(o.up||[]).length)delete o.up;if(o.ct!=='s'||!(o.of||[]).some(r=>r&&r.some(Boolean)))delete o.of;if(!(o.kd||[]).some(Boolean))delete o.kd;if(!(o.ck||[]).length)delete o.ck;if(!(o.cl||[]).length)delete o.cl;
+function parts(photos,pf){const o={...S,h:String(S.h||'').trim(),l:String(S.l||'').trim()},x=[];if(!(o.ls||[]).some(l=>l&&l[0]))delete o.ls;if(!(o.ut||[]).some(u=>u&&u[0]))delete o.ut;if(!o.st)delete o.st;if(o.fl){o.fl=o.fl.filter(r=>normUrl(r[1]));if(!o.fl.length)delete o.fl}if(!(o.up||[]).length)delete o.up;if(o.ct!=='s'||!(o.of||[]).some(r=>r&&r.some(Boolean)))delete o.of;if(!(o.kd||[]).some(Boolean))delete o.kd;if(!(o.ck||[]).length)delete o.ck;if(!(o.cl||[]).length)delete o.cl;
  /* photos=false is the open house QR flyer: never print client dates on it */
- if(!photos){delete o.kd;delete o.ck;delete o.cl;delete o.id;delete o.up;delete o.nx;delete o.of;delete o.cn;delete o.ct;delete o.tl;delete o.wm;delete o.pa;delete o.pp;delete o.fu}const pd=pdfAll();if(pd.length)o.pd=pd;else delete o.pd;if(pf)o.pf=pf;for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}
+ if(!photos){delete o.kd;delete o.ck;delete o.cl;delete o.id;delete o.up;delete o.nx;delete o.of;delete o.cn;delete o.ct;delete o.tl;delete o.wm;delete o.pa;delete o.pp;delete o.fu;delete o.fl}const pd=pdfAll();if(pd.length)o.pd=pd;else delete o.pd;if(pf)o.pf=pf;for(const k of['h','l'])if(uploaded(k)){if(photos)x.push(k+'='+S[k].split(',')[1].replace(/\+/g,'-').replace(/\//g,'_'));o[k]=''}
  return{base:location.href.split(/[?#]/)[0],o:compact(o),hash:x.length?'#'+x.join('&'):''}}
 const link=(photos=true,pf=null)=>{const p=parts(photos,pf);return p.base+'?d='+enc(p.o)+p.hash};
 async function zlink(photos=true,pf=null){const p=parts(photos,pf),plain=p.base+'?d='+enc(p.o)+p.hash;
@@ -96,7 +96,7 @@ async function zlink(photos=true,pf=null){const p=parts(photos,pf),plain=p.base+
 let LIVE='',QRL='',PFL='',seq=0,KEY='',job;
 const readPf=()=>{const pf={};[['p','pfp'],['s','pfs'],['o','pfo']].forEach(([k,id])=>{const n=Math.max(0,parseFloat($(id).value.replace(/[^\d.]/g,''))||0);if(n)pf[k]=n});return Object.keys(pf).length?pf:null};
 function showLink(){$('link').value=LIVE;const n=LIVE.length,long=n>2000&&(uploaded('h')||uploaded('l'));$('warn').hidden=!long;
- if(!long&&(S.up||[]).length&&n>2000){$('warn').hidden=false;$('warn').textContent=`Your link is ${n.toLocaleString()} characters. Test it by text before sending; shorter notes or fewer updates make a shorter link.`}else $('warn').textContent=long?`Your link is ${n.toLocaleString()} characters, over the 2,000 limit for reliable SMS/WhatsApp sharing. Remove the uploaded image and paste a hosted https image URL instead.`:''}
+ if(!long&&((S.up||[]).length||(S.fl||[]).length)&&n>2000){$('warn').hidden=false;$('warn').textContent=`Your link is ${n.toLocaleString()} characters. Test it by text before sending; shorter notes, fewer updates or fewer folder links make a shorter link.`}else $('warn').textContent=long?`Your link is ${n.toLocaleString()} characters, over the 2,000 limit for reliable SMS/WhatsApp sharing. Remove the uploaded image and paste a hosted https image URL instead.`:''}
 function refresh(){const pf=readPf(),a=link(),b=link(false),c=link(true,pf),key=[a,b,c].join();
  if(key===KEY){showLink();return job}
  KEY=key;const n=++seq;LIVE=a;QRL=b;PFL=c;showLink();
@@ -170,7 +170,7 @@ const STAGES=[['Pre-Approval','Gather income documents for your lender|Get a pre
 /* Referral share: agent branding only. Deal stage (st) and pre-filled prices (pf) are removed;
    My Deal notes live in localStorage and are never part of any link */
 let REF='',refSeq=0;
-function refBuild(){const keep={...S};S.st='';for(const k of['pf','kd','ck','cl','id','up','nx','of','cn','ct','tl','wm','pa','pp','fu'])delete S[k];
+function refBuild(){const keep={...S};S.st='';for(const k of['pf','kd','ck','cl','id','up','nx','of','cn','ct','tl','wm','pa','pp','fu','fl'])delete S[k];
  const p=parts(true,null),later=zlink(); /* both copy S before their first await */
  Object.assign(S,keep);
  REF=p.base+'?d='+enc(p.o)+p.hash;const n=++refSeq;later.then(u=>{if(n===refSeq)REF=u})}
@@ -273,7 +273,7 @@ function personalize(){const has=[S.cn,S.pa,S.pp,S.tl,S.wm,S.nx,S.st].some(Boole
  if(seller()){if(!pf.s){V[4].sale=n||dflt(4,'sale');[0,1,2].forEach(i=>V[5]['p'+i]=n||dflt(5,'p'+i))}}else if(!pf.p){[0,2,3].forEach(i=>V[i].price=n||dflt(i,'price'));CC.price=n||450000}
  calc(seller()?4:0)}
 function extra(){personalForm();offerForm();updateForm();
- $('fDeal').innerHTML='<div class="grid">'+`<label>Deal stage<select data-a="st"><option value="">None</option>${stages().map((x,i)=>`<option value="${i+1}"${stageNo()==i+1?' selected':''}>${i+1}. ${x[0]}</option>`).join('')}</select></label><label>Shared Transaction Folder URL<input data-a="fu" maxlength="1000" placeholder="Optional: Google Drive, Dropbox, or Dotloop client folder link" value="${esc(S.fu||'')}"></label></div><small>Use a folder made for this client only. Set who can open it in Drive, Dropbox or Dotloop.</small>`+setupTools();
+ $('fDeal').innerHTML='<div class="grid">'+`<label>Deal stage<select data-a="st"><option value="">None</option>${stages().map((x,i)=>`<option value="${i+1}"${stageNo()==i+1?' selected':''}>${i+1}. ${x[0]}</option>`).join('')}</select></label></div><div id="flinks"></div><small>Use a folder made for this client only. Set who can open it in Drive, Dropbox or Dotloop.</small>`+setupTools();linkForm();
  $('fExtra').innerHTML=`<h3>Featured listings (up to 3)</h3>`+[0,1,2].map(i=>`<div class="grid">`+['Address / title','Price','Status','Listing URL'].map((t,j)=>j===2?`<label>${t}<select data-l="${i}-2">${['Active','Under Contract','Just Sold'].map(o=>`<option${g(S.ls,i,2)===o?' selected':''}>${o}</option>`).join('')}</select></label>`:`<label>${t}<input data-l="${i}-${j}" placeholder="${['123 Oak St, Austin, TX','$525,000','','https://www.zillow.com/homedetails/...'][j]}" value="${esc(g(S.ls,i,j))}"></label>`).join('')+'</div><button type="button" data-clr="'+i+'">Clear listing '+(i+1)+'</button>').join('<hr>')+'<h3>Local utilities &amp; services</h3>'+UT.map((r,i)=>'<div class="grid">'+['name','phone','website'].map((t,j)=>`<label>${r} ${t}<input data-u="${i}-${j}" placeholder="${[['Austin Energy','Austin Water','Spectrum','City Waste Services'][i],'(555) 234-5678','https://example.com'][j]}" value="${esc(g(S.ut,i,j))}"></label>`).join('')+'</div>').join('<hr>')+'<h3>Custom PDFs &amp; Guides (up to 3)</h3>'+[0,1,2].map(i=>'<div class="grid">'+['PDF Title','PDF URL (https)'].map((t,j)=>`<label>${t}<input data-g="${i}-${j}" maxlength="${j?1000:80}" placeholder="${['e.g., 2026 Home Buyer Guide','https://drive.google.com/...'][j]}" value="${esc(g(S.pd,i,j))}"></label>`).join('')+`<label>Show to<select data-ga="${i}">${[['','Buyers and sellers'],['b','Buyers only'],['s','Sellers only']].map(([v,t])=>`<option value="${v}"${g(S.pd,i,2)===v?' selected':''}>${t}</option>`).join('')}</select></label></div><button type="button" data-clrp="${i}">Clear PDF ${i+1}</button>`).join('<hr>')}
 const fmtPrice=p=>{const t=String(p||'').trim(),m=t.replace(/[$,\s]/g,'');return /^\d+(\.\d+)?$/.test(m)?'$'+Number(m).toLocaleString('en-US',{maximumFractionDigits:0}):t};
 const normUrl=u=>{let t=String(u||'').trim();if(!t)return'';if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(t))t='https://'+t.replace(/^\/+/,'');return safeUrl(t)};
@@ -293,6 +293,7 @@ const emailOk=t=>/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(t);
 const urlOk=(t,strict)=>{t=t.trim();if(!t||(strict&&!/^https:\/\//i.test(t)))return false;if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(t))t='https://'+t;try{const u=new URL(t);if(u.protocol!=='https:')return false;const p=u.hostname.split('.');return p.length>=2&&p.every(x=>/^[a-z0-9-]+$/i.test(x)&&x[0]!=='-'&&x.slice(-1)!=='-')&&/^([a-z]{2,}|xn--[a-z0-9-]+)$/i.test(p[p.length-1])}catch(e){return false}};
 const priceBad=t=>{const m=t.replace(/[$,\s]/g,'');return !/^\d+(\.\d+)?$/.test(m)||+m<=1000};
 function rule(el){const d=el.dataset,j=x=>+String(x).split('-')[1];
+ if(d.fl)return d.fl.endsWith('-1')?['url',0]:null;
  if(d.a){if(el.type==='color')return null;return({n:['name',1],t:['name',1],b:['name',0],p:['phone',0],x:['phone',0],e:['email',0],u:['url',0],fu:['url',0],h:['url',0],l:['url',0],c1:['hex',1],c2:['hex',1]})[d.a]||null}
  if(d.v)return[['name',0],['phone',0],['email',0]][j(d.v)];
  if(d.l)return[['addr',0],['price',0],null,['url',0]][j(d.l)];
@@ -305,7 +306,7 @@ function vMsg(el){const r=rule(el);if(!r)return'';const d=el.dataset;if((d.a==='
  if(d.g){req=!!(document.querySelector(`[data-g="${d.g.split('-')[0]}-0"]`)||{value:''}).value.trim();if(!t&&req)return'Add the PDF URL, or clear the slot.'}
  if(!t)return req?({price:'Add a price for this listing, or clear the slot.',url:'Add the listing URL, or clear the slot.',addr:'Add the address or title for this listing, or clear the slot.'}[ty]||MSG[ty]):'';
  return({name:()=>nameBad(t)||((d.v||d.u)&&FILL.test(t.replace(/[.\s]+$/,''))),addr:()=>t.length<5||nameBad(t),phone:()=>phoneBad(t),book:()=>!(emailOk(t)||urlOk(t,1)),email:()=>!emailOk(t),url:()=>!urlOk(t),price:()=>priceBad(t),hex:()=>!hex(t)})[ty]()?((d.v||d.u)&&ty==='name'&&!nameBad(t)?MSG.vend:MSG[ty]):''}
-function vEl(el,force){if(!rule(el))return;const m=vMsg(el),show=m&&(force||el.value.trim()),c=el.closest('label')||el.parentNode,kk=['a','v','l','u','g'].find(x=>el.dataset[x]!=null),kid=kk?kk+el.dataset[kk]:el.id;
+function vEl(el,force){if(!rule(el))return;const m=vMsg(el),show=m&&(force||el.value.trim()),c=el.closest('label')||el.parentNode,kk=['a','v','l','u','g','fl'].find(x=>el.dataset[x]!=null),kid=kk?kk+el.dataset[kk]:el.id;
  let er=c.querySelector(`.err[data-k="${kid}"]`);if(!er){er=document.createElement('small');er.className='err';er.dataset.k=kid;er.setAttribute('role','alert');c.append(er)}
  er.textContent=show?m:'';el.classList.toggle('bad',!!show);el.setAttribute('aria-invalid',show?'true':'false')}
 function gate(){const bad=[...$('setup').querySelectorAll('input,select')].filter(el=>rule(el)).filter(el=>{vEl(el,true);return vMsg(el)});if(!bad.length)return true;$('msg').textContent='Please fix the highlighted fields before copying or sharing your link.';for(let p=bad[0];p=p.parentElement.closest('details:not([open])');)p.open=true;bad[0].scrollIntoView({block:'center'});bad[0].focus();return false}
@@ -520,10 +521,19 @@ nextEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(x.road){done[x.road]=true;try{localStorage.setItem(ckey(),JSON.stringify(done))}catch(z){}road()}
  else{deal.ck[x.deal]=true;saveDeal();const c=$('t4').querySelector(`[data-step="${steps().indexOf(x.deal)}"]`);if(c)c.checked=true;progress()}
  nextRender()};
+/* Transaction folder links: up to 12 per client. A single link saved earlier (fu) shows as the first one. */
+function linkRows(){return Array.isArray(S.fl)?S.fl:S.fu?[['',S.fu]]:[]}
+function linkForm(){const box=$('flinks'),R=linkRows().length?linkRows():[['','']];
+ box.innerHTML='<h3>Shared Transaction Folder URL</h3>'+R.map(([n,u],i)=>`<div class="grid"><label>Link name (optional)<input data-fl="${i}-0" maxlength="60" placeholder="e.g. Purchase Agreement" value="${esc(n)}"></label><label>Link URL ${i+1}<input data-fl="${i}-1" maxlength="1000" placeholder="Google Drive, Dropbox, or Dotloop link" value="${esc(u)}"></label></div><div class="row"><button type="button" data-flrm="${i}">Remove link</button></div>`).join('')+`<div class="row"><button type="button" class="sec" data-fladd${R.length>=12?' disabled':''}>Add Another Link</button></div><small>${R.length} of 12 links</small><br>`}
+const editLinks=()=>{const R=linkRows().map(r=>[...r]);if(!R.length)R.push(['','']);S.fl=R;delete S.fu;return R};
+$('setup').addEventListener('input',e=>{const k=e.target.dataset.fl;if(k==null)return;const[i,j]=k.split('-').map(Number);editLinks()[i][j]=e.target.value;update()});
+$('setup').addEventListener('click',e=>{const b=e.target.closest('[data-fladd],[data-flrm]');if(!b)return;const R=editLinks(),add=b.hasAttribute('data-fladd');
+ if(add){if(R.length<12)R.push(['',''])}else R.splice(+b.dataset.flrm,1);
+ linkForm();update();if(add)document.querySelector(`[data-fl="${R.length-1}-0"]`).focus()});
 /* Consultation / tour request and the agent's external folder. Nothing is sent or stored by the hub. */
 const SCH={b:['Buyer Consultation','Property Tour','Inspection / Walkthrough Review'],s:['Pricing & Listing Walkthrough','Staging / Photo Prep Check-In','Offer Review Call']};
-function schedRender(){const ref=$('t4').querySelector('.refer'),folder=safeUrl(S.fu),d=new Date(),today=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),text=tel(S.x),mail=safeMail(S.e);
- ref.insertAdjacentHTML('beforebegin',(text||mail?`<div class="card" id="schbox"><h2>Schedule a Consultation / Tour</h2><div class="grid"><label>Request type<select id="sty">${SCH[seller()?'s':'b'].map(o=>`<option>${esc(o)}</option>`).join('')}</select></label><label id="sal" hidden>Property address (optional)<input id="sad" maxlength="120" placeholder="123 Oak St"></label><label>Preferred date<input type="date" id="sdt" min="${today}"></label><label>Time of day<select id="stm"><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label></div><div class="row">${text?'<a class="btn pri" id="ssms">Send Request via Text</a>':''}${mail?emailA('sec','Send Request via Email',mail,'',''):''}</div><small>Your messaging app opens with the request filled in. Your agent confirms the time.</small></div>`:'')+(folder?`<div class="card"><h2>Transaction Documents Folder</h2><a class="btn pri" href="${esc(folder)}" target="_blank" rel="noopener noreferrer">Open Shared Folder</a><small style="margin-top:8px">Opens your agent's external secure document folder</small></div>`:''));
+function schedRender(){const ref=$('t4').querySelector('.refer'),folders=linkRows().map(([n,u])=>[n,normUrl(u)]).filter(r=>r[1]),d=new Date(),today=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),text=tel(S.x),mail=safeMail(S.e);
+ ref.insertAdjacentHTML('beforebegin',(text||mail?`<div class="card" id="schbox"><h2>Schedule a Consultation / Tour</h2><div class="grid"><label>Request type<select id="sty">${SCH[seller()?'s':'b'].map(o=>`<option>${esc(o)}</option>`).join('')}</select></label><label id="sal" hidden>Property address (optional)<input id="sad" maxlength="120" placeholder="123 Oak St"></label><label>Preferred date<input type="date" id="sdt" min="${today}"></label><label>Time of day<select id="stm"><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label></div><div class="row">${text?'<a class="btn pri" id="ssms">Send Request via Text</a>':''}${mail?emailA('sec','Send Request via Email',mail,'',''):''}</div><small>Your messaging app opens with the request filled in. Your agent confirms the time.</small></div>`:'')+(folders.length?`<div class="card"><h2>Transaction Documents Folder</h2><div class="row">${folders.map(([n,u],i)=>`<a class="btn pri" href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">${esc(n||(folders.length>1?'Shared Link '+(i+1):'Open Shared Folder'))}</a>`).join('')}</div><small style="margin-top:8px">Opens your agent's external secure document folder</small></div>`:''));
  schedFill()}
 function schedFill(){const box=$('schbox');if(!box)return;const type=$('sty').value,tour=type==='Property Tour';$('sal').hidden=!tour;
  const addr=tour?str($('sad').value,120):'',date=$('sdt').value,body=`Hi ${S.n},${S.cn?' this is '+S.cn+'.':''} I'd like to request: ${type}.${addr?'\nProperty: '+addr:''}\nPreferred date: ${isDay(date)?nice(date):'Flexible'}\nTime of day: ${$('stm').value}\nDoes that work for you?`,su='Request: '+type+(S.cn?' from '+S.cn:''),a=$('ssms'),m=box.querySelector('a.em');
@@ -593,7 +603,7 @@ logBox.addEventListener('click',e=>{const t=e.target,del=t.dataset.del;
 logRender();
 /* Client files: each client's details and calculator entries are kept separately in this browser.
    Agent profile, colors, vendors, listings, utilities and PDFs stay shared across all clients. */
-const CF=['id','cn','ct','pa','pp','tl','wm','nx','up','of','st','sv','kd','cl','ck','pf','fu'],PFI=['pfp','pfs','pfo'];
+const CF=['id','cn','ct','pa','pp','tl','wm','nx','up','of','st','sv','kd','cl','ck','pf','fu','fl'],PFI=['pfp','pfs','pfo'];
 let files=[],active='c1',barHtml='';
 const fileBar=document.createElement('div');fileBar.id='clientfiles';fileBar.className='card';
 const stored=()=>{try{const d=JSON.parse(localStorage.getItem('hubClients'));return d&&Array.isArray(d.list)?d:null}catch(e){return null}};
